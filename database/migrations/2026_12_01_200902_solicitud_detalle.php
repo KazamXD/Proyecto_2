@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
 {
     Schema::create('solicitud_detalle', function (Blueprint $table) {
-        $table->unsignedInteger('solicitud_id');   // INT NOT NULL
-        $table->unsignedInteger('equipo_id');      // INT NOT NULL
+        $table->integer('solicitud_id');   // INT NOT NULL
+        $table->integer('equipo_id');      // INT NOT NULL
 
         // PK compuesta
         $table->primary(['solicitud_id', 'equipo_id']);

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('bitacora', function(Blueprint $table){
             $table -> bigIncrements('id');
-            $table -> unsignedInteger('usuario_id')->nullable();
+            $table->integer('usuario_id')->nullable();
             $table -> string('accion');
             $table -> string('entidad');
             $table -> unsignedInteger('entidad_id');

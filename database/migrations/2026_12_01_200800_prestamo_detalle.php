@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('prestamo_detalle', function(Blueprint $table){
-            $table-> unsignedInteger('prestamo_id');
-            $table-> unsignedInteger('equipo_id');
-            $table-> unsignedInteger('cantidad')-> default(1);
-            $table->primary(['prestamo_id', 'equipo_id']);
+            $table->integer('id_prestamo', autoIncrement: true);
+            $table-> integer('equipo_id');
+            $table-> integer('cantidad')-> default(1);
+            $table->primary(['id_prestamo', 'equipo_id']);
 
             //fk
-            $table-> foreign('prestamo_id')-> references('id_prestamo')-> on('prestamos')->cascadeOnDelete();
+            $table-> foreign('id_prestamo')-> references('id_prestamo')-> on('prestamos')->cascadeOnDelete();
 
             $table-> foreign('equipo_id')-> references('id_equipo')-> on('equipos');
         });

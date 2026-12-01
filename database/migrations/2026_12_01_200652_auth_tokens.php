@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('auth_tokens', function(Blueprint $table){
             $table -> bigIncrements('id');
-            $table -> unsignedInteger('usuario_id');
+            $table -> integer('usuario_id');
             $table -> char('selector', 18);
             $table -> char('validator_hash', 64);
             $table->timestamp('expira_en')->nullable();
