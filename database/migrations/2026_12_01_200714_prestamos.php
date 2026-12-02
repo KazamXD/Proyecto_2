@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create ('prestamos', function(Blueprint $table){
-            $table->increments('id_prestamo');
-            $table-> unsignedInteger('usuario_id');
-            $table-> unsignedInteger('operador_id');
+            $table->integer('id_prestamo', autoIncrement: true);
+            $table-> integer('usuario_id');
+            $table-> integer('operador_id');
             $table->timestamp('fecha_entrega')->useCurrent();
             $table->dateTime('fecha_limite');
             $table->timestamp('fecha_devolucion')->nullable();

@@ -6,20 +6,16 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('usuarios', function (Blueprint $table) {
-            $table->rememberToken();
+        Schema::create('permisos', function (Blueprint $table) {
+            $table->integer('id_permiso', autoIncrement: true);
+            $table->string('clave', 100)->unique();
         });
     }
 
     public function down(): void
     {
-        Schema::table('usuarios', function (Blueprint $table) {
-            $table->dropRememberToken();
-        });
+        Schema::dropIfExists('permisos');
     }
 };
