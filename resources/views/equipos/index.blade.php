@@ -63,7 +63,7 @@
                         id="buscar"
                         name="buscar"
                         class="form-control"
-                        placeholder="Código, categoría o estado"
+                        placeholder="Código, categoría, proveedor o estado"
                         value="{{ $buscar ?? '' }}"
                     >
                 </div>
@@ -103,6 +103,7 @@
                         <tr>
                             <th>Código</th>
                             <th>Categoría</th>
+                            <th>Proveedor</th>
                             <th>Estado</th>
                             <th>Imagen</th>
                             @if (in_array('equipos.editar', $permisos) ||
@@ -123,6 +124,10 @@
 
                                 <td>
                                     {{ $equipo->categoria?->categoria_nombre ?? 'Sin categoría' }}
+                                </td>
+
+                                <td>
+                                    {{ $equipo->proveedor?->nombre ?? 'Sin proveedor' }}
                                 </td>
 
                                 <td>
@@ -194,7 +199,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="{{ (in_array('equipos.editar', $permisos) || in_array('equipos.eliminar', $permisos)) ? 5 : 4 }}"
+                                <td colspan="{{ (in_array('equipos.editar', $permisos) || in_array('equipos.eliminar', $permisos)) ? 6 : 5 }}"
                                     class="text-center text-muted py-4">
                                     No se encontraron equipos.
                                 </td>

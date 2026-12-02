@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Categoria;
 use App\Models\Equipo;
+use App\Models\Proveedor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class EquipoController extends Controller
     {
         $buscar = $request->input('buscar');
 
-        $equipos = Equipo::with('categoria')
+        $equipos = Equipo::with(['categoria', 'proveedor'])
             ->whereNull('eliminado_en')
             ->when($buscar, function ($query, $buscar) {
                 $query->where(function ($consulta) use ($buscar) {
@@ -26,6 +27,10 @@ class EquipoController extends Controller
                         ->orWhere('nombre_estado', 'LIKE', "%{$buscar}%")
                         ->orWhereHas('categoria', function ($categoria) use ($buscar) {
                             $categoria->where('categoria_nombre', 'LIKE', "%{$buscar}%")
+                                ->whereNull('eliminado_en');
+                        })
+                        ->orWhereHas('proveedor', function ($proveedor) use ($buscar) {
+                            $proveedor->where('nombre', 'LIKE', "%{$buscar}%")
                                 ->whereNull('eliminado_en');
                         });
                 });
@@ -49,7 +54,11 @@ class EquipoController extends Controller
             ->orderBy('categoria_nombre')
             ->get();
 
-        return view('equipos.create', compact('categorias'));
+        $proveedores = Proveedor::whereNull('eliminado_en')
+            ->orderBy('nombre')
+            ->get();
+
+        return view('equipos.create', compact('categorias', 'proveedores'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -59,6 +68,12 @@ class EquipoController extends Controller
                 'required',
                 'integer',
                 Rule::exists('categorias', 'categoria_id')
+                    ->whereNull('eliminado_en'),
+            ],
+            'proveedor_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('proveedores', 'id_proveedor')
                     ->whereNull('eliminado_en'),
             ],
             'codigo' => ['required', 'string', 'max:30', 'unique:equipos,codigo'],
@@ -87,7 +102,11 @@ class EquipoController extends Controller
             ->orderBy('categoria_nombre')
             ->get();
 
-        return view('equipos.edit', compact('equipo', 'categorias'));
+        $proveedores = Proveedor::whereNull('eliminado_en')
+            ->orderBy('nombre')
+            ->get();
+
+        return view('equipos.edit', compact('equipo', 'categorias', 'proveedores'));
     }
 
     public function update(Request $request, int $equipo): RedirectResponse
@@ -100,6 +119,12 @@ class EquipoController extends Controller
                 'required',
                 'integer',
                 Rule::exists('categorias', 'categoria_id')
+                    ->whereNull('eliminado_en'),
+            ],
+            'proveedor_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('proveedores', 'id_proveedor')
                     ->whereNull('eliminado_en'),
             ],
             'codigo' => [

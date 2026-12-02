@@ -15,6 +15,7 @@ class Equipo extends Model
 
     protected $fillable = [
         'id_categoria',
+        'proveedor_id',
         'codigo',
         'nombre_estado',
         'ruta_imagen',
@@ -31,6 +32,15 @@ class Equipo extends Model
             Categoria::class,
             'id_categoria',
             'categoria_id'
+        );
+    }
+
+    public function proveedor(): BelongsTo
+    {
+        return $this->belongsTo(
+            Proveedor::class,
+            'proveedor_id',
+            'id_proveedor'
         );
     }
 }

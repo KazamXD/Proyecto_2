@@ -88,6 +88,29 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="proveedor_id" class="form-label fw-semibold">
+                        Proveedor (opcional)
+                    </label>
+
+                    <select
+                        id="proveedor_id"
+                        name="proveedor_id"
+                        class="form-select"
+                    >
+                        <option value="">Sin proveedor</option>
+
+                        @foreach ($proveedores as $proveedor)
+                            <option
+                                value="{{ $proveedor->id_proveedor }}"
+                                @selected(old('proveedor_id') == $proveedor->id_proveedor)
+                            >
+                                {{ $proveedor->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="mb-3">
                     <label for="nombre_estado" class="form-label fw-semibold">
                         Estado del equipo
                     </label>
