@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\UsuarioController;
+use App\Http\Controllers\SolicitudController;
 
 
 Route::get('/', function () {
@@ -119,7 +120,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('permiso:categorias.eliminar')
         ->name('categorias.destroy');
 
-    //Ruta para probar permisos de usuarios
+
+});
+
+//Ruta para probar permisos de usuarios
     /*Route::get('/prueba-permisos', function () {
         return 'Acceso autorizado correctamente.';
     })->middleware([
@@ -128,5 +132,34 @@ Route::middleware('auth')->group(function () {
         'permiso:usuarios.ver',
     ]);*/
 
-    
-});
+// -----------  Solicitudes  -----------
+Route::middleware('auth')
+    ->prefix('solicitudes')
+    ->name('solicitudes.')
+    ->group(function () {
+
+        // Listado de solicitudes
+        Route::get('/', [
+            SolicitudController::class,
+            'index'
+        ])->name('index');
+
+        // Mostrar formulario
+        Route::get('/crear', [
+            SolicitudController::class,
+            'create'
+        ])->name('create');
+
+        // Registrar solicitud
+        Route::post('/', [
+            SolicitudController::class,
+            'store'
+        ])->name('store');
+
+        // Cancelar solicitud
+        Route::patch('/cancelar', [
+            SolicitudController::class,
+            'cancelar'
+        ])->name('cancelar');
+
+    });
