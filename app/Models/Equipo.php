@@ -18,11 +18,15 @@ class Equipo extends Model
         'proveedor_id',
         'codigo',
         'nombre_estado',
+        'cantidad_total',
+        'cantidad_disponible',
         'ruta_imagen',
         'eliminado_en',
     ];
 
     protected $casts = [
+        'cantidad_total' => 'integer',
+        'cantidad_disponible' => 'integer',
         'eliminado_en' => 'datetime',
     ];
 

@@ -8,6 +8,7 @@ use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\PrestamoController;
 
 
 Route::get('/', function () {
@@ -182,4 +183,28 @@ Route::middleware(['auth', 'inactividad'])->group(function () {
     Route::delete('/proveedores/{id}', [ProveedorController::class, 'destroy'])
         ->middleware('permiso:proveedores.eliminar')
         ->name('proveedores.destroy');
+});
+// ----------- Préstamos -----------
+
+Route::middleware(['auth', 'inactividad'])->group(function () {
+
+    // Consultar préstamos
+    Route::get('/prestamos', [PrestamoController::class, 'index'])
+        ->middleware('permiso:prestamos.ver')
+        ->name('prestamos.index');
+
+    // Mostrar formulario de préstamo
+    Route::get('/prestamos/crear', [PrestamoController::class, 'create'])
+        ->middleware('permiso:prestamos.crear')
+        ->name('prestamos.create');
+
+    // Registrar préstamo
+    Route::post('/prestamos', [PrestamoController::class, 'store'])
+        ->middleware('permiso:prestamos.crear')
+        ->name('prestamos.store');
+
+    // Registrar devolución
+    Route::put('/prestamos/{prestamo}/devolver', [PrestamoController::class, 'devolver'])
+        ->middleware('permiso:prestamos.devolver')
+        ->name('prestamos.devolver');
 });

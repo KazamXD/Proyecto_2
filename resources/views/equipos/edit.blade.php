@@ -64,6 +64,28 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="cantidad_total" class="form-label fw-semibold">
+                        Cantidad total de unidades
+                    </label>
+
+                    <input
+                        type="number"
+                        id="cantidad_total"
+                        name="cantidad_total"
+                        class="form-control"
+                        min="1"
+                        value="{{ old('cantidad_total', $equipo->cantidad_total) }}"
+                        required
+                    >
+
+                    <div class="form-text">
+                        Unidades actualmente disponibles:
+                        <strong>{{ $equipo->cantidad_disponible }}</strong>.
+                        Las unidades prestadas se descuentan automáticamente.
+                    </div>
+                </div>
+
+                <div class="mb-3">
                     <label for="id_categoria" class="form-label fw-semibold">
                         Categoría
                     </label>
@@ -121,14 +143,19 @@
                         class="form-select"
                         required
                     >
-                        @foreach (['Disponible', 'Prestado', 'Mantenimiento'] as $estado)
-                            <option
-                                value="{{ $estado }}"
-                                @selected(old('nombre_estado', $equipo->nombre_estado) == $estado)
-                            >
-                                {{ $estado }}
-                            </option>
-                        @endforeach
+                        <option
+                            value="Disponible"
+                            @selected(old('nombre_estado', $equipo->nombre_estado) == 'Disponible')
+                        >
+                            Disponible
+                        </option>
+
+                        <option
+                            value="Mantenimiento"
+                            @selected(old('nombre_estado', $equipo->nombre_estado) == 'Mantenimiento')
+                        >
+                            Mantenimiento
+                        </option>
                     </select>
                 </div>
 

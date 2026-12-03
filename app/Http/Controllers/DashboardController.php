@@ -40,27 +40,45 @@ class DashboardController extends Controller
 
         // Permisos para los accesos rápidos
         $puedeCrearUsuarios = in_array(
-            'usuarios.crear', $permisos, true
+            'usuarios.crear',
+            $permisos,
+            true
         );
 
         $puedeVerEquipos = in_array(
-            'equipos.ver', $permisos, true
+            'equipos.ver',
+            $permisos,
+            true
         );
 
         $puedeVerCategorias = in_array(
-            'categorias.ver', $permisos, true
+            'categorias.ver',
+            $permisos,
+            true
         );
 
         $puedeVerProveedores = in_array(
-            'proveedores.ver', $permisos, true
+            'proveedores.ver',
+            $permisos,
+            true
         );
 
         $puedeCrearPrestamos = in_array(
-            'prestamos.crear', $permisos, true
+            'prestamos.crear',
+            $permisos,
+            true
+        );
+
+        $puedeVerPrestamos = in_array(
+            'prestamos.ver',
+            $permisos,
+            true
         );
 
         $puedeCrearSolicitudes = in_array(
-            'solicitudes.crear', $permisos, true
+            'solicitudes.crear',
+            $permisos,
+            true
         );
 
         return view('dashboard', compact(
@@ -71,6 +89,7 @@ class DashboardController extends Controller
             'puedeVerCategorias',
             'puedeVerProveedores',
             'puedeCrearPrestamos',
+            'puedeVerPrestamos',
             'puedeCrearSolicitudes'
         ));
     }

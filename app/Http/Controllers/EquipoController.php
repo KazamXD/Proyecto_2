@@ -78,8 +78,11 @@ class EquipoController extends Controller
             ],
             'codigo' => ['required', 'string', 'max:30', 'unique:equipos,codigo'],
             'nombre_estado' => ['required', 'string', 'max:50'],
+            'cantidad_total' => ['required', 'integer', 'min:1'],
             'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        $datos['cantidad_disponible'] = $datos['cantidad_total'];
 
         if ($request->hasFile('imagen')) {
             $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'public');
@@ -131,11 +134,25 @@ class EquipoController extends Controller
                 'required',
                 'string',
                 'max:30',
-                Rule::unique('equipos', 'codigo')->ignore($equipo->id_equipo, 'id_equipo'),
+                Rule::unique('equipos', 'codigo')
+                    ->ignore($equipo->id_equipo, 'id_equipo'),
             ],
             'nombre_estado' => ['required', 'string', 'max:50'],
+            'cantidad_total' => ['required', 'integer', 'min:1'],
             'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        $cantidadPrestada = $equipo->cantidad_total - $equipo->cantidad_disponible;
+
+        if ($datos['cantidad_total'] < $cantidadPrestada) {
+            return back()
+                ->withErrors([
+                    'cantidad_total' => "No se puede registrar una cantidad menor a las {$cantidadPrestada} unidades que están prestadas.",
+                ])
+                ->withInput();
+        }
+
+        $datos['cantidad_disponible'] = $datos['cantidad_total'] - $cantidadPrestada;
 
         unset($datos['imagen']);
 
@@ -164,6 +181,7 @@ class EquipoController extends Controller
             ->join('prestamos as p', 'pd.prestamo_id', '=', 'p.id_prestamo')
             ->where('pd.equipo_id', $equipo->id_equipo)
             ->whereIn('p.estado', ['prestado', 'retrasado'])
+            ->whereNull('p.fecha_devolucion')
             ->exists();
 
         if ($tienePrestamoActivo) {

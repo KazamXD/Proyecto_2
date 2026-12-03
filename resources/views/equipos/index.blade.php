@@ -21,7 +21,6 @@
         </p>
     </div>
 
-    {{-- Mensajes del sistema --}}
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show">
             {{ session('success') }}
@@ -36,7 +35,6 @@
         </div>
     @endif
 
-    {{-- Registrar equipo --}}
     @if (in_array('equipos.crear', $permisos))
         <div class="mb-3">
             <a href="{{ route('equipos.create') }}" class="btn btn-primary">
@@ -45,7 +43,6 @@
         </div>
     @endif
 
-    {{-- Búsqueda --}}
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-body">
 
@@ -86,7 +83,6 @@
         </div>
     </div>
 
-    {{-- Tabla de equipos --}}
     <div class="card shadow-sm border-0">
 
         <div class="card-header bg-white py-3">
@@ -104,8 +100,11 @@
                             <th>Código</th>
                             <th>Categoría</th>
                             <th>Proveedor</th>
+                            <th>Total</th>
+                            <th>Disponibles</th>
                             <th>Estado</th>
                             <th>Imagen</th>
+
                             @if (in_array('equipos.editar', $permisos) ||
                                  in_array('equipos.eliminar', $permisos))
                                 <th>Acciones</th>
@@ -131,17 +130,31 @@
                                 </td>
 
                                 <td>
+                                    {{ $equipo->cantidad_total }}
+                                </td>
+
+                                <td>
+                                    <span class="badge {{ $equipo->cantidad_disponible > 0 ? 'bg-success' : 'bg-secondary' }}">
+                                        {{ $equipo->cantidad_disponible }}
+                                    </span>
+                                </td>
+
+                                <td>
                                     @php
-                                        $claseEstado = match ($equipo->nombre_estado) {
-                                            'Disponible' => 'bg-success',
-                                            'Prestado' => 'bg-warning text-dark',
-                                            'Mantenimiento' => 'bg-danger',
-                                            default => 'bg-secondary'
-                                        };
+                                        if ($equipo->nombre_estado === 'Mantenimiento') {
+                                            $estado = 'Mantenimiento';
+                                            $claseEstado = 'bg-danger';
+                                        } elseif ($equipo->cantidad_disponible > 0) {
+                                            $estado = 'Disponible';
+                                            $claseEstado = 'bg-success';
+                                        } else {
+                                            $estado = 'Prestado';
+                                            $claseEstado = 'bg-warning text-dark';
+                                        }
                                     @endphp
 
                                     <span class="badge {{ $claseEstado }}">
-                                        {{ $equipo->nombre_estado }}
+                                        {{ $estado }}
                                     </span>
                                 </td>
 
@@ -199,7 +212,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="{{ (in_array('equipos.editar', $permisos) || in_array('equipos.eliminar', $permisos)) ? 6 : 5 }}"
+                                <td colspan="{{ (in_array('equipos.editar', $permisos) || in_array('equipos.eliminar', $permisos)) ? 8 : 7 }}"
                                     class="text-center text-muted py-4">
                                     No se encontraron equipos.
                                 </td>
@@ -213,7 +226,6 @@
 
             </div>
 
-            {{-- Paginación --}}
             @if ($equipos->hasPages())
                 <div class="d-flex justify-content-center mt-4">
                     {{ $equipos->links() }}
