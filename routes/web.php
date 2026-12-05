@@ -10,6 +10,7 @@ use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\PrestamoController;
 use App\Http\Controllers\SolicitudController;
+use App\Http\Middleware\VerificarPermiso;
 
 
 Route::get('/', function () {
@@ -200,34 +201,37 @@ Route::middleware(['auth', 'inactividad'])->group(function () {
         ->middleware('permiso:prestamos.devolver')
         ->name('prestamos.devolver');
 });
+
 // -----------  Solicitudes  -----------
 Route::middleware('auth')
     ->prefix('solicitudes')
     ->name('solicitudes.')
     ->group(function () {
 
-        // Listado de solicitudes
         Route::get('/', [
             SolicitudController::class,
             'index'
         ])->name('index');
 
-        // Mostrar formulario
         Route::get('/crear', [
             SolicitudController::class,
             'create'
-        ])->name('create');
+        ])
+            ->middleware(VerificarPermiso::class . ':solicitudes.crear')
+            ->name('create');
 
-        // Registrar solicitud
         Route::post('/', [
             SolicitudController::class,
             'store'
-        ])->name('store');
+        ])
+            ->middleware(VerificarPermiso::class . ':solicitudes.crear')
+            ->name('store');
 
-        // Cancelar solicitud
         Route::patch('/cancelar', [
             SolicitudController::class,
             'cancelar'
-        ])->name('cancelar');
+        ])
+            ->middleware(VerificarPermiso::class . ':solicitudes.cancelar')
+            ->name('cancelar');
 
     });

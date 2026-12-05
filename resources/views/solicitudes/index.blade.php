@@ -199,6 +199,7 @@
                                         <!-- Cancelar -->
                                         @if(
                                             $puedeCancelar &&
+                                            $solicitud->estado === 'pendiente' &&
                                             (int) $solicitud->usuario_id === (int) $usuarioId
                                         )
 
@@ -249,9 +250,16 @@
 
                         @endforelse
 
+                        
+
                     </tbody>
 
                 </table>
+
+                <!-- Botón Volver -->
+                <a href="{{ route('dashboard') }}" class="btn btn-secondary">
+                    Volver al Dashboard
+                </a>
 
             </div>
 
