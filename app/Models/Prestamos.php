@@ -45,4 +45,9 @@ class Prestamos extends Model
     {
         return $this->hasMany(PrestamoDetalle::class, 'prestamo_id', 'id_prestamo');
     }
+
+    public function equipos()
+    {
+        return $this->belongsToMany(Equipo::class, 'prestamo_detalle', 'prestamo_id', 'equipo_id' )->withPivot('cantidad');
+    }
 }

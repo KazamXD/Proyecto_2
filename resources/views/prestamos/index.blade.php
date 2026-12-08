@@ -24,9 +24,12 @@
                 Volver al inicio
             </a>
 
-            <a href="{{ route('prestamos.create') }}" class="btn btn-primary">
-                Registrar préstamo
-            </a>
+            @if($puedeCrear)
+                <a href="{{ route('prestamos.create') }}"
+                class="btn btn-primary">
+                    Registrar préstamo
+                </a>
+            @endif
         </div>
     </div>
 
@@ -74,14 +77,6 @@
                         @forelse($prestamos as $prestamo)
                             @php
                                 $estado = $prestamo->estado;
-
-                                if (
-                                    $estado === 'prestado' &&
-                                    $prestamo->fecha_limite &&
-                                    now()->greaterThan($prestamo->fecha_limite)
-                                ) {
-                                    $estado = 'retrasado';
-                                }
                             @endphp
 
                             <tr>
@@ -112,14 +107,44 @@
                                 </td>
 
                                 <td>
-                                    @foreach($prestamo->detalles as $detalle)
-                                        <div>
-                                            <strong>
-                                                {{ $detalle->equipo->codigo ?? 'Equipo no disponible' }}
-                                            </strong>
-                                            — {{ $detalle->cantidad }} unidad(es)
-                                        </div>
-                                    @endforeach
+                                    @forelse($prestamo->detalles as $detalle)
+
+                                        @if($detalle->equipo)
+
+                                            @php
+                                                $claseEquipo = match($detalle->equipo->nombre_estado) {
+                                                    'Disponible' => 'bg-success',
+                                                    'Prestado' => 'bg-primary',
+                                                    'Mantenimiento' => 'bg-warning text-dark',
+                                                    default => 'bg-secondary'
+                                                };
+                                            @endphp
+
+                                            <div class="mb-1">
+
+                                                <strong>
+                                                    {{ $detalle->equipo->codigo }}
+                                                </strong>
+
+                                                <span class="badge {{ $claseEquipo }}">
+                                                    {{ $detalle->equipo->nombre_estado }}
+                                                </span>
+
+                                            </div>
+
+                                        @else
+
+                                            <div class="text-muted">
+                                                Equipo no disponible
+                                            </div>
+
+                                        @endif
+
+                                    @empty
+
+                                        <span class="text-muted">Sin equipos</span>
+
+                                    @endforelse
                                 </td>
 
                                 <td>
@@ -133,7 +158,7 @@
                                 </td>
 
                                 <td>
-                                    @if(in_array($prestamo->estado, ['prestado', 'retrasado']) && !$prestamo->fecha_devolucion)
+                                    @if( $puedeDevolver && in_array($prestamo->estado, ['prestado', 'retrasado']) && !$prestamo->fecha_devolucion)
                                         <form
                                             action="{{ route('prestamos.devolver', $prestamo->id_prestamo) }}"
                                             method="POST"

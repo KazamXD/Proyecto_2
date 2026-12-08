@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Models;
-
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,15 +18,11 @@ class Equipo extends Model
         'proveedor_id',
         'codigo',
         'nombre_estado',
-        'cantidad_total',
-        'cantidad_disponible',
         'ruta_imagen',
         'eliminado_en',
     ];
 
     protected $casts = [
-        'cantidad_total' => 'integer',
-        'cantidad_disponible' => 'integer',
         'eliminado_en' => 'datetime',
     ];
 
@@ -46,5 +42,15 @@ class Equipo extends Model
             'proveedor_id',
             'id_proveedor'
         );
+    }
+
+    public function prestamos()
+    {
+        return $this->belongsToMany(
+            Prestamos::class,
+            'prestamo_detalle',
+            'equipo_id',
+            'prestamo_id'
+        )->withPivot('cantidad');
     }
 }
