@@ -21,6 +21,13 @@ class PrestamoDetalle extends Model
         'cantidad',
     ];
 
+    protected $casts = [
+        'prestamo_id' => 'integer',
+        'equipo_id' => 'integer',
+        'cantidad' => 'integer',
+    ];
+
+    // Relación con el préstamo
     public function prestamo(): BelongsTo
     {
         return $this->belongsTo(
@@ -30,6 +37,7 @@ class PrestamoDetalle extends Model
         );
     }
 
+    // Relación con el equipo
     public function equipo(): BelongsTo
     {
         return $this->belongsTo(

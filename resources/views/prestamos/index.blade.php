@@ -26,7 +26,7 @@
 
             @if($puedeCrear)
                 <a href="{{ route('prestamos.create') }}"
-                class="btn btn-primary">
+                   class="btn btn-primary">
                     Registrar préstamo
                 </a>
             @endif
@@ -67,8 +67,8 @@
                             <th>Operador</th>
                             <th>Fecha de entrega</th>
                             <th>Fecha límite</th>
-                            <th>Equipos prestados</th>
-                            <th>Estado</th>
+                            <th>Equipos del préstamo</th>
+                            <th>Estado del préstamo</th>
                             <th>Acción</th>
                         </tr>
                     </thead>
@@ -114,8 +114,8 @@
                                             @php
                                                 $claseEquipo = match($detalle->equipo->nombre_estado) {
                                                     'Disponible' => 'bg-success',
-                                                    'Prestado' => 'bg-primary',
-                                                    'Mantenimiento' => 'bg-warning text-dark',
+                                                    'Prestado' => 'bg-warning text-dark',
+                                                    'Mantenimiento' => 'bg-danger',
                                                     default => 'bg-secondary'
                                                 };
                                             @endphp
@@ -126,7 +126,7 @@
                                                     {{ $detalle->equipo->codigo }}
                                                 </strong>
 
-                                                <span class="badge {{ $claseEquipo }}">
+                                                <span class="badge {{ $claseEquipo }}" title="Estado actual del equipo">
                                                     {{ $detalle->equipo->nombre_estado }}
                                                 </span>
 
@@ -152,13 +152,19 @@
                                         <span class="badge bg-success">Devuelto</span>
                                     @elseif($estado === 'retrasado')
                                         <span class="badge bg-danger">Retrasado</span>
-                                    @else
+                                    @elseif($estado === 'prestado')
                                         <span class="badge bg-warning text-dark">Prestado</span>
+                                    @else
+                                        <span class="badge bg-secondary">{{ $estado }}</span>
                                     @endif
                                 </td>
 
                                 <td>
-                                    @if( $puedeDevolver && in_array($prestamo->estado, ['prestado', 'retrasado']) && !$prestamo->fecha_devolucion)
+                                    @if(
+                                        $puedeDevolver &&
+                                        in_array($prestamo->estado, ['prestado', 'retrasado'], true) &&
+                                        !$prestamo->fecha_devolucion
+                                    )
                                         <form
                                             action="{{ route('prestamos.devolver', $prestamo->id_prestamo) }}"
                                             method="POST"

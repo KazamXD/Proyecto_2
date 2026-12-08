@@ -100,8 +100,6 @@
                             <th>Código</th>
                             <th>Categoría</th>
                             <th>Proveedor</th>
-                            <th>Total</th>
-                            <th>Disponibles</th>
                             <th>Estado</th>
                             <th>Imagen</th>
 
@@ -130,27 +128,14 @@
                                 </td>
 
                                 <td>
-                                    {{ $equipo->cantidad_total }}
-                                </td>
-
-                                <td>
-                                    <span class="badge {{ $equipo->cantidad_disponible > 0 ? 'bg-success' : 'bg-secondary' }}">
-                                        {{ $equipo->cantidad_disponible }}
-                                    </span>
-                                </td>
-
-                                <td>
                                     @php
-                                        if ($equipo->nombre_estado === 'Mantenimiento') {
-                                            $estado = 'Mantenimiento';
-                                            $claseEstado = 'bg-danger';
-                                        } elseif ($equipo->cantidad_disponible > 0) {
-                                            $estado = 'Disponible';
-                                            $claseEstado = 'bg-success';
-                                        } else {
-                                            $estado = 'Prestado';
-                                            $claseEstado = 'bg-warning text-dark';
-                                        }
+                                        $estado = $equipo->nombre_estado;
+                                        $claseEstado = match ($estado) {
+                                            'Disponible' => 'bg-success',
+                                            'Prestado' => 'bg-warning text-dark',
+                                            'Mantenimiento' => 'bg-danger',
+                                            default => 'bg-secondary',
+                                        };
                                     @endphp
 
                                     <span class="badge {{ $claseEstado }}">
@@ -212,7 +197,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="{{ (in_array('equipos.editar', $permisos) || in_array('equipos.eliminar', $permisos)) ? 8 : 7 }}"
+                                <td colspan="{{ (in_array('equipos.editar', $permisos) || in_array('equipos.eliminar', $permisos)) ? 6 : 5 }}"
                                     class="text-center text-muted py-4">
                                     No se encontraron equipos.
                                 </td>
