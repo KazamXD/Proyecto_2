@@ -57,18 +57,24 @@
                     <hr>
 
                     <h5 class="mb-3">Equipos del préstamo</h5>
+                    <p class="text-muted">Seleccioná un código distinto por cada equipo físico.</p>
+                    @if($equipos->isEmpty())
+                        <div class="alert alert-warning">No hay equipos disponibles para préstamo.</div>
+                    @endif
 
                     <div id="lista-equipos">
 
                         @php
-                        $equiposAnteriores = old('equipos', [
-                        ['id_equipo' => '', 'cantidad' => 1]
-                        ]);
+                        $equiposAnteriores = old('equipos', []);
+                        $equiposAnteriores = is_array($equiposAnteriores)
+                            ? array_values(array_filter($equiposAnteriores, 'is_array'))
+                            : [];
+                        $equiposAnteriores = $equiposAnteriores ?: [['id_equipo' => '']];
                         @endphp
 
                         @foreach($equiposAnteriores as $indice => $anterior)
                         <div class="row g-2 mb-3 fila-equipo">
-                            <div class="col-md-8">
+                            <div class="col-md-10">
                                 <label class="form-label">Equipo</label>
 
                                 <select
@@ -80,26 +86,12 @@
                                     @foreach($equipos as $equipo)
                                     <option
                                         value="{{ $equipo->id_equipo }}"
-                                        data-disponibles="{{ $equipo->cantidad_disponible }}"
                                         {{ ($anterior['id_equipo'] ?? '') == $equipo->id_equipo ? 'selected' : '' }}>
                                         {{ $equipo->codigo }}
                                         - {{ $equipo->categoria->categoria_nombre ?? 'Sin categoría' }}
-                                        ({{ $equipo->cantidad_disponible }} disponibles)
                                     </option>
                                     @endforeach
                                 </select>
-                            </div>
-
-                            <div class="col-md-2">
-                                <label class="form-label">Cantidad</label>
-
-                                <input
-                                    type="number"
-                                    name="equipos[{{ $indice }}][cantidad]"
-                                    class="form-control cantidad-equipo"
-                                    min="1"
-                                    value="{{ $anterior['cantidad'] ?? 1 }}"
-                                    required>
                             </div>
 
                             <div class="col-md-2 d-flex align-items-end">
@@ -114,7 +106,7 @@
 
                     </div>
 
-                    <button type="button" id="agregar-equipo" class="btn btn-outline-primary mb-4">
+                    <button type="button" id="agregar-equipo" class="btn btn-outline-primary mb-4" @disabled($equipos->isEmpty())>
                         Agregar otro equipo
                     </button>
 
@@ -124,7 +116,7 @@
                             Cancelar
                         </a>
 
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-primary" @disabled($equipos->isEmpty())>
                             Registrar préstamo
                         </button>
                     </div>
@@ -137,109 +129,51 @@
     </div>
 
     <script>
-        let siguienteIndice = {
-            {
-                count($equiposAnteriores)
-            }
-        };
-
         const listaEquipos = document.getElementById('lista-equipos');
+        const agregarEquipo = document.getElementById('agregar-equipo');
+        let siguienteIndice = listaEquipos.querySelectorAll('.fila-equipo').length;
+        const totalEquipos = listaEquipos.querySelector('.selector-equipo').options.length - 1;
 
-        document.getElementById('agregar-equipo').addEventListener('click', function() {
-            const fila = document.createElement('div');
+        function actualizarOpciones() {
+            const selectores = [...listaEquipos.querySelectorAll('.selector-equipo')];
+            const seleccionados = selectores.map(selector => selector.value).filter(Boolean);
 
-            fila.className = 'row g-2 mb-3 fila-equipo';
+            selectores.forEach(selector => {
+                [...selector.options].forEach(opcion => {
+                    opcion.disabled = opcion.value !== '' &&
+                        opcion.value !== selector.value && seleccionados.includes(opcion.value);
+                });
+                const repetido = selector.value !== '' &&
+                    seleccionados.filter(valor => valor === selector.value).length > 1;
+                selector.setCustomValidity(repetido ? 'Seleccioná un equipo distinto.' : '');
+            });
 
-            fila.innerHTML = `
-            <div class="col-md-8">
-                <label class="form-label">Equipo</label>
+            agregarEquipo.disabled = selectores.length >= totalEquipos;
+        }
 
-                <select
-                    name="equipos[${siguienteIndice}][id_equipo]"
-                    class="form-select selector-equipo"
-                    required
-                >
-                    <option value="">Seleccioná un equipo</option>
-
-                    @foreach($equipos as $equipo)
-                        <option
-                            value="{{ $equipo->id_equipo }}"
-                            data-disponibles="{{ $equipo->cantidad_disponible }}"
-                        >
-                            {{ $equipo->codigo }}
-                            - {{ $equipo->categoria->categoria_nombre ?? 'Sin categoría' }}
-                            ({{ $equipo->cantidad_disponible }} disponibles)
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label class="form-label">Cantidad</label>
-
-                <input
-                    type="number"
-                    name="equipos[${siguienteIndice}][cantidad]"
-                    class="form-control cantidad-equipo"
-                    min="1"
-                    value="1"
-                    required
-                >
-            </div>
-
-            <div class="col-md-2 d-flex align-items-end">
-                <button
-                    type="button"
-                    class="btn btn-outline-danger w-100 eliminar-equipo"
-                >
-                    Quitar
-                </button>
-            </div>
-        `;
-
+        agregarEquipo.addEventListener('click', function() {
+            const fila = listaEquipos.querySelector('.fila-equipo').cloneNode(true);
+            const selector = fila.querySelector('.selector-equipo');
+            selector.name = `equipos[${siguienteIndice++}][id_equipo]`;
+            selector.value = '';
+            selector.setCustomValidity('');
             listaEquipos.appendChild(fila);
-            siguienteIndice++;
+            actualizarOpciones();
         });
 
         listaEquipos.addEventListener('click', function(evento) {
             if (evento.target.classList.contains('eliminar-equipo')) {
-                const filas = listaEquipos.querySelectorAll('.fila-equipo');
-
-                if (filas.length > 1) {
+                if (listaEquipos.querySelectorAll('.fila-equipo').length > 1) {
                     evento.target.closest('.fila-equipo').remove();
+                    actualizarOpciones();
                 } else {
                     alert('El préstamo debe contener al menos un equipo.');
                 }
             }
         });
 
-        listaEquipos.addEventListener('change', function(evento) {
-            if (evento.target.classList.contains('selector-equipo')) {
-                const fila = evento.target.closest('.fila-equipo');
-                const cantidad = fila.querySelector('.cantidad-equipo');
-                const disponibles = evento.target.selectedOptions[0].dataset.disponibles;
-
-                if (disponibles) {
-                    cantidad.max = disponibles;
-
-                    if (parseInt(cantidad.value) > parseInt(disponibles)) {
-                        cantidad.value = disponibles;
-                    }
-                } else {
-                    cantidad.removeAttribute('max');
-                }
-            }
-        });
-
-        listaEquipos.addEventListener('input', function(evento) {
-            if (evento.target.classList.contains('cantidad-equipo')) {
-                const maximo = parseInt(evento.target.max);
-
-                if (maximo && parseInt(evento.target.value) > maximo) {
-                    evento.target.value = maximo;
-                }
-            }
-        });
+        listaEquipos.addEventListener('change', actualizarOpciones);
+        actualizarOpciones();
     </script>
 
 </body>

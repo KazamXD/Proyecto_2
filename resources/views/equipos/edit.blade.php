@@ -64,28 +64,6 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="cantidad_total" class="form-label fw-semibold">
-                        Cantidad total de unidades
-                    </label>
-
-                    <input
-                        type="number"
-                        id="cantidad_total"
-                        name="cantidad_total"
-                        class="form-control"
-                        min="1"
-                        value="{{ old('cantidad_total', $equipo->cantidad_total) }}"
-                        required
-                    >
-
-                    <div class="form-text">
-                        Unidades actualmente disponibles:
-                        <strong>{{ $equipo->cantidad_disponible }}</strong>.
-                        Las unidades prestadas se descuentan automáticamente.
-                    </div>
-                </div>
-
-                <div class="mb-3">
                     <label for="id_categoria" class="form-label fw-semibold">
                         Categoría
                     </label>
@@ -137,26 +115,37 @@
                         Estado del equipo
                     </label>
 
-                    <select
-                        id="nombre_estado"
-                        name="nombre_estado"
-                        class="form-select"
-                        required
-                    >
-                        <option
-                            value="Disponible"
-                            @selected(old('nombre_estado', $equipo->nombre_estado) == 'Disponible')
-                        >
-                            Disponible
-                        </option>
+                    @if ($equipo->nombre_estado === 'Prestado')
+                        <input type="text" id="nombre_estado" class="form-control"
+                               value="Prestado" disabled>
 
-                        <option
-                            value="Mantenimiento"
-                            @selected(old('nombre_estado', $equipo->nombre_estado) == 'Mantenimiento')
+                        <input type="hidden" name="nombre_estado" value="Prestado">
+
+                        <div class="form-text">
+                            El estado de un equipo prestado se modifica al registrar su devolución.
+                        </div>
+                    @else
+                        <select
+                            id="nombre_estado"
+                            name="nombre_estado"
+                            class="form-select"
+                            required
                         >
-                            Mantenimiento
-                        </option>
-                    </select>
+                            <option
+                                value="Disponible"
+                                @selected(old('nombre_estado', $equipo->nombre_estado) == 'Disponible')
+                            >
+                                Disponible
+                            </option>
+
+                            <option
+                                value="Mantenimiento"
+                                @selected(old('nombre_estado', $equipo->nombre_estado) == 'Mantenimiento')
+                            >
+                                Mantenimiento
+                            </option>
+                        </select>
+                    @endif
                 </div>
 
                 <div class="mb-3">

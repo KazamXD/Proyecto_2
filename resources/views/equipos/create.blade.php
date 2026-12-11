@@ -64,26 +64,6 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="cantidad_total" class="form-label fw-semibold">
-                        Cantidad total de unidades
-                    </label>
-
-                    <input
-                        type="number"
-                        id="cantidad_total"
-                        name="cantidad_total"
-                        class="form-control"
-                        min="1"
-                        value="{{ old('cantidad_total', 1) }}"
-                        required
-                    >
-
-                    <div class="form-text">
-                        Indique cuántas unidades físicas tiene este artículo.
-                    </div>
-                </div>
-
-                <div class="mb-3">
                     <label for="id_categoria" class="form-label fw-semibold">
                         Categoría
                     </label>

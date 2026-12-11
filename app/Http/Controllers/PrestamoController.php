@@ -17,28 +17,59 @@ class PrestamoController extends Controller
     // Mostrar préstamos registrados
     public function index(): View
     {
+        /** @var \App\Models\Usuario $usuario */
+        $usuario = Auth::user();
+
+        abort_unless(
+            $usuario && $usuario->tienePermiso('prestamos.ver'),
+            403
+        );
+
+        $puedeCrear = $usuario->tienePermiso('prestamos.crear');
+        $puedeDevolver = $usuario->tienePermiso('prestamos.devolver');
+
+        $this->actualizarRetrasos();
+
         $prestamos = Prestamos::with([
             'usuario',
             'operador',
-            'detalles.equipo',
+            'detalles.equipo'
         ])
-            ->orderByDesc('fecha_entrega')
+            ->orderByDesc('id_prestamo')
             ->paginate(10);
 
-        return view('prestamos.index', compact('prestamos'));
+        return view('prestamos.index', compact(
+            'prestamos',
+            'puedeCrear',
+            'puedeDevolver'
+        ));
+    }
+
+    private function actualizarRetrasos(): void
+    {
+        Prestamos::where('estado', 'prestado')
+            ->whereNull('fecha_devolucion')
+            ->where('fecha_limite', '<', now())
+            ->update([
+                'estado' => 'retrasado'
+            ]);
     }
 
     // Mostrar formulario de registro
     public function create(): View
     {
+        /** @var Usuario|null $operador */
+        $operador = Auth::user();
+        abort_unless($operador && $operador->tienePermiso('prestamos.crear'), 403);
+
         $usuarios = Usuario::where('activo', 1)
             ->orderBy('nombre')
             ->get();
 
         $equipos = Equipo::with('categoria')
-            ->whereNull('eliminado_en')
-            ->where('nombre_estado', '!=', 'Mantenimiento')
-            ->where('cantidad_disponible', '>', 0)
+            ->disponibles()
+            ->whereDoesntHave('prestamos', fn ($query) => $query->activos())
+            ->whereHas('categoria', fn ($query) => $query->whereNull('eliminado_en'))
             ->orderBy('codigo')
             ->get();
 
@@ -48,6 +79,10 @@ class PrestamoController extends Controller
     // Registrar un préstamo
     public function store(Request $request): RedirectResponse
     {
+        /** @var Usuario|null $operador */
+        $operador = Auth::user();
+        abort_unless($operador && $operador->tienePermiso('prestamos.crear'), 403);
+
         $datos = $request->validate([
             'usuario_id' => ['required', 'integer', 'exists:usuarios,id'],
             'equipos' => ['required', 'array', 'min:1'],
@@ -57,30 +92,40 @@ class PrestamoController extends Controller
                 'distinct',
                 'exists:equipos,id_equipo',
             ],
-            'equipos.*.cantidad' => [
-                'required',
-                'integer',
-                'min:1',
-            ],
+            // Compatibilidad temporal con el formulario anterior.
+            'equipos.*.cantidad' => ['sometimes', 'integer', 'in:1'],
         ]);
 
-        $usuario = Usuario::where('activo', 1)
-            ->find($datos['usuario_id']);
-
-        if (!$usuario) {
-            throw ValidationException::withMessages([
-                'usuario_id' => 'El usuario seleccionado no está activo.',
-            ]);
-        }
-
         DB::transaction(function () use ($datos) {
+            $usuario = Usuario::where('activo', 1)
+                ->where('id', $datos['usuario_id'])
+                ->lockForUpdate()
+                ->first();
+
+            if (!$usuario) {
+                throw ValidationException::withMessages([
+                    'usuario_id' => 'El usuario seleccionado no está activo.',
+                ]);
+            }
+
+            // No permitir préstamos directos a usuarios con retrasos.
+            $tieneRetrasos = Prestamos::deUsuario($usuario->id)
+                ->retrasados()
+                ->exists();
+
+            if ($tieneRetrasos) {
+                throw ValidationException::withMessages([
+                    'usuario_id' => 'El usuario tiene préstamos retrasados.',
+                ]);
+            }
+
             $idsEquipos = collect($datos['equipos'])
                 ->pluck('id_equipo')
                 ->map(fn ($id) => (int) $id)
                 ->sort()
                 ->values();
 
-            // Bloquear los registros para evitar prestar unidades simultáneamente.
+            // Bloquear cada equipo físico para evitar préstamos simultáneos.
             $equipos = Equipo::with('categoria')
                 ->whereIn('id_equipo', $idsEquipos)
                 ->orderBy('id_equipo')
@@ -98,20 +143,20 @@ class PrestamoController extends Controller
 
             foreach ($datos['equipos'] as $detalle) {
                 $equipo = $equipos->get((int) $detalle['id_equipo']);
-                $cantidad = (int) $detalle['cantidad'];
 
                 if (
                     $equipo->eliminado_en !== null ||
-                    $equipo->nombre_estado === 'Mantenimiento'
+                    $equipo->nombre_estado !== 'Disponible' ||
+                    $equipo->prestamos()->activos()->exists()
                 ) {
                     throw ValidationException::withMessages([
                         'equipos' => "El equipo {$equipo->codigo} no se encuentra disponible para préstamo.",
                     ]);
                 }
 
-                if ($cantidad > $equipo->cantidad_disponible) {
+                if (!$equipo->categoria || $equipo->categoria->eliminado_en !== null) {
                     throw ValidationException::withMessages([
-                        'equipos' => "El equipo {$equipo->codigo} solo tiene {$equipo->cantidad_disponible} unidades disponibles.",
+                        'equipos' => "La categoría de {$equipo->codigo} no está disponible.",
                     ]);
                 }
 
@@ -138,18 +183,15 @@ class PrestamoController extends Controller
 
             foreach ($datos['equipos'] as $detalle) {
                 $equipo = $equipos->get((int) $detalle['id_equipo']);
-                $cantidad = (int) $detalle['cantidad'];
 
-                DB::table('prestamo_detalle')->insert([
-                    'prestamo_id' => $prestamo->id_prestamo,
-                    'equipo_id' => $equipo->id_equipo,
-                    'cantidad' => $cantidad,
+                $prestamo->equipos()->attach($equipo->id_equipo, [
+                    'cantidad' => 1,
                 ]);
 
-                $equipo->cantidad_disponible -= $cantidad;
+                $equipo->nombre_estado = 'Prestado';
                 $equipo->save();
             }
-        });
+        }, 3);
 
         return redirect()->route('prestamos.index')
             ->with('success', 'Préstamo registrado correctamente.');
@@ -158,6 +200,10 @@ class PrestamoController extends Controller
     // Registrar la devolución de un préstamo
     public function devolver(int $prestamo): RedirectResponse
     {
+        /** @var Usuario|null $operador */
+        $operador = Auth::user();
+        abort_unless($operador && $operador->tienePermiso('prestamos.devolver'), 403);
+
         DB::transaction(function () use ($prestamo) {
             $registro = Prestamos::where('id_prestamo', $prestamo)
                 ->lockForUpdate()
@@ -193,18 +239,26 @@ class PrestamoController extends Controller
                     ]);
                 }
 
-                $equipo->cantidad_disponible = min(
-                    $equipo->cantidad_total,
-                    $equipo->cantidad_disponible + $detalle->cantidad
-                );
+                // No sobrescribir mantenimiento ni reactivar equipos eliminados.
+                $otroPrestamoActivo = $equipo->prestamos()
+                    ->activos()
+                    ->where('prestamos.id_prestamo', '!=', $registro->id_prestamo)
+                    ->exists();
 
-                $equipo->save();
+                if (
+                    $equipo->nombre_estado === 'Prestado' &&
+                    $equipo->eliminado_en === null &&
+                    !$otroPrestamoActivo
+                ) {
+                    $equipo->nombre_estado = 'Disponible';
+                    $equipo->save();
+                }
             }
 
             $registro->fecha_devolucion = now();
             $registro->estado = 'devuelto';
             $registro->save();
-        });
+        }, 3);
 
         return redirect()->route('prestamos.index')
             ->with('success', 'Devolución registrada correctamente.');

@@ -20,7 +20,7 @@ class EquipoController extends Controller
         $buscar = $request->input('buscar');
 
         $equipos = Equipo::with(['categoria', 'proveedor'])
-            ->whereNull('eliminado_en')
+            ->activos()
             ->when($buscar, function ($query, $buscar) {
                 $query->where(function ($consulta) use ($buscar) {
                     $consulta->where('codigo', 'LIKE', "%{$buscar}%")
@@ -77,12 +77,9 @@ class EquipoController extends Controller
                     ->whereNull('eliminado_en'),
             ],
             'codigo' => ['required', 'string', 'max:30', 'unique:equipos,codigo'],
-            'nombre_estado' => ['required', 'string', 'max:50'],
-            'cantidad_total' => ['required', 'integer', 'min:1'],
+            'nombre_estado' => ['required', Rule::in(['Disponible', 'Mantenimiento'])],
             'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
-
-        $datos['cantidad_disponible'] = $datos['cantidad_total'];
 
         if ($request->hasFile('imagen')) {
             $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'public');
@@ -98,7 +95,7 @@ class EquipoController extends Controller
 
     public function edit(int $equipo): View
     {
-        $equipo = Equipo::whereNull('eliminado_en')
+        $equipo = Equipo::activos()
             ->findOrFail($equipo);
 
         $categorias = Categoria::whereNull('eliminado_en')
@@ -114,7 +111,7 @@ class EquipoController extends Controller
 
     public function update(Request $request, int $equipo): RedirectResponse
     {
-        $equipo = Equipo::whereNull('eliminado_en')
+        $equipo = Equipo::activos()
             ->findOrFail($equipo);
 
         $datos = $request->validate([
@@ -137,36 +134,51 @@ class EquipoController extends Controller
                 Rule::unique('equipos', 'codigo')
                     ->ignore($equipo->id_equipo, 'id_equipo'),
             ],
-            'nombre_estado' => ['required', 'string', 'max:50'],
-            'cantidad_total' => ['required', 'integer', 'min:1'],
+            'nombre_estado' => ['required', Rule::in(['Disponible', 'Mantenimiento', 'Prestado'])],
             'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        $cantidadPrestada = $equipo->cantidad_total - $equipo->cantidad_disponible;
+        $resultado = DB::transaction(function () use ($request, $equipo, $datos) {
+            $equipo = Equipo::activos()
+                ->lockForUpdate()
+                ->findOrFail($equipo->id_equipo);
 
-        if ($datos['cantidad_total'] < $cantidadPrestada) {
-            return back()
-                ->withErrors([
-                    'cantidad_total' => "No se puede registrar una cantidad menor a las {$cantidadPrestada} unidades que están prestadas.",
-                ])
-                ->withInput();
-        }
+            // El estado Prestado se controla desde el módulo de préstamos.
+            $tienePrestamoActivo = $equipo->prestamos()->activos()->exists();
 
-        $datos['cantidad_disponible'] = $datos['cantidad_total'] - $cantidadPrestada;
-
-        unset($datos['imagen']);
-
-        if ($request->hasFile('imagen')) {
-            $imagenAnterior = $equipo->ruta_imagen;
-
-            $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'public');
-
-            if ($imagenAnterior && str_starts_with($imagenAnterior, 'equipos/')) {
-                Storage::disk('public')->delete($imagenAnterior);
+            if ($tienePrestamoActivo && $datos['nombre_estado'] !== 'Prestado') {
+                return back()->withErrors([
+                    'nombre_estado' => 'No se puede cambiar el estado de un equipo con un préstamo activo.',
+                ])->withInput();
             }
+
+            if (!$tienePrestamoActivo && $datos['nombre_estado'] === 'Prestado') {
+                return back()->withErrors([
+                    'nombre_estado' => 'El estado Prestado requiere registrar un préstamo.',
+                ])->withInput();
+            }
+
+            unset($datos['imagen']);
+
+            $imagenAnterior = null;
+
+            if ($request->hasFile('imagen')) {
+                $imagenAnterior = $equipo->ruta_imagen;
+                $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'public');
+            }
+
+            $equipo->update($datos);
+
+            return $imagenAnterior;
+        });
+
+        if ($resultado instanceof RedirectResponse) {
+            return $resultado;
         }
 
-        $equipo->update($datos);
+        if ($resultado && str_starts_with($resultado, 'equipos/')) {
+            Storage::disk('public')->delete($resultado);
+        }
 
         return redirect()->route('equipos.index')
             ->with('success', 'Equipo actualizado correctamente.');
@@ -174,26 +186,22 @@ class EquipoController extends Controller
 
     public function destroy(int $equipo): RedirectResponse
     {
-        $equipo = Equipo::whereNull('eliminado_en')
-            ->findOrFail($equipo);
+        return DB::transaction(function () use ($equipo) {
+            $equipo = Equipo::activos()
+                ->lockForUpdate()
+                ->findOrFail($equipo);
 
-        $tienePrestamoActivo = DB::table('prestamo_detalle as pd')
-            ->join('prestamos as p', 'pd.prestamo_id', '=', 'p.id_prestamo')
-            ->where('pd.equipo_id', $equipo->id_equipo)
-            ->whereIn('p.estado', ['prestado', 'retrasado'])
-            ->whereNull('p.fecha_devolucion')
-            ->exists();
+            if ($equipo->prestamos()->activos()->exists()) {
+                return redirect()->route('equipos.index')
+                    ->with('error', 'No se puede eliminar el equipo porque tiene un préstamo activo o retrasado.');
+            }
 
-        if ($tienePrestamoActivo) {
+            $equipo->update([
+                'eliminado_en' => now(),
+            ]);
+
             return redirect()->route('equipos.index')
-                ->with('error', 'No se puede eliminar el equipo porque tiene un préstamo activo o retrasado.');
-        }
-
-        $equipo->update([
-            'eliminado_en' => now(),
-        ]);
-
-        return redirect()->route('equipos.index')
-            ->with('success', 'Equipo eliminado correctamente.');
+                ->with('success', 'Equipo eliminado correctamente.');
+        });
     }
 }
