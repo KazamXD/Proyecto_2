@@ -82,7 +82,7 @@ class EquipoController extends Controller
         ]);
 
         if ($request->hasFile('imagen')) {
-            $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'public');
+            $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'privado');
         }
 
         unset($datos['imagen']);
@@ -164,7 +164,7 @@ class EquipoController extends Controller
 
             if ($request->hasFile('imagen')) {
                 $imagenAnterior = $equipo->ruta_imagen;
-                $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'public');
+                $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'privado');
             }
 
             $equipo->update($datos);
@@ -177,7 +177,7 @@ class EquipoController extends Controller
         }
 
         if ($resultado && str_starts_with($resultado, 'equipos/')) {
-            Storage::disk('public')->delete($resultado);
+            Storage::disk('privado')->delete($resultado);
         }
 
         return redirect()->route('equipos.index')
@@ -203,5 +203,34 @@ class EquipoController extends Controller
             return redirect()->route('equipos.index')
                 ->with('success', 'Equipo eliminado correctamente.');
         });
+    }
+
+    public function imagen(int $equipo)
+    {
+        $registro = Equipo::whereNull('eliminado_en')
+            ->findOrFail($equipo);
+
+        $ruta = $registro->ruta_imagen;
+
+        // Validar que corresponda a una imagen de equipos
+        abort_unless(
+            is_string($ruta) &&
+            preg_match(
+                '~\Aequipos/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)\z~i',
+                $ruta
+            ),
+            404
+        );
+
+        $disco = Storage::disk('privado');
+
+        // Comprobar que exista el archivo
+        abort_unless($disco->exists($ruta), 404);
+
+        // Servir la imagen sin permitir almacenamiento en caché
+        return $disco->response($ruta, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

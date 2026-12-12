@@ -71,7 +71,7 @@ Route::get('/usuarios/{usuario}/edit', [UsuarioController::class, 'edit'])
     ])
     ->name('usuarios.edit');
 
-// Guardar los cambios
+// Guardar los cambios de usuario
 Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])
     ->middleware([
         'auth',
@@ -92,12 +92,21 @@ Route::delete('/usuarios/{usuario}', [UsuarioController::class, 'destroy'])
 // -----------  Equipos  -----------
 // Ver equipos
 Route::get('/equipos', [EquipoController::class, 'index'])
-    ->middleware(['auth', 'permiso:equipos.ver'])
+    ->middleware(['auth', 'inactividad', 'permiso:equipos.ver'])
     ->name('equipos.index');
+
+Route::get('/equipos/{equipo}/imagen', [EquipoController::class, 'imagen'])
+    ->middleware([
+        'auth',
+        'inactividad',
+        'permiso:equipos.ver'
+    ])
+    ->whereNumber('equipo')
+    ->name('equipos.imagen');
 
 // -----------  Categorías  -----------
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'inactividad'])->group(function () {
     // Ver categorías
     Route::get('/categorias', [CategoriaController::class, 'index'])
         ->middleware('permiso:categorias.ver')
@@ -203,7 +212,7 @@ Route::middleware(['auth', 'inactividad'])->group(function () {
 });
 
 // -----------  Solicitudes  -----------
-Route::middleware('auth')
+Route::middleware(['auth', 'inactividad'])
     ->prefix('solicitudes')
     ->name('solicitudes.')
     ->group(function () {
