@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use App\Http\Middleware\VerificarInactividad;
 use App\Http\Middleware\VerificarPermiso;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -27,4 +28,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->render(function (PostTooLargeException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Los datos enviados superan el tamaño máximo permitido.',
+                ], 413);
+            }
+            return response()->view('errors.413', [], 413);
+        });
     })->create();
+
