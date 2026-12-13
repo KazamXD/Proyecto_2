@@ -10,6 +10,7 @@ use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\PrestamoController;
 use App\Http\Controllers\SolicitudController;
+use App\Http\Middleware\VerificarPermiso;
 
 
 Route::get('/', function () {
@@ -78,7 +79,7 @@ Route::get('/usuarios/{usuario}/edit', [UsuarioController::class, 'edit'])
     ])
     ->name('usuarios.edit');
 
-// Guardar los cambios
+// Guardar los cambios de usuario
 Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])
     ->middleware([
         'auth',
@@ -99,17 +100,29 @@ Route::delete('/usuarios/{usuario}', [UsuarioController::class, 'destroy'])
 // -----------  Equipos  -----------
 // Ver equipos
 Route::get('/equipos', [EquipoController::class, 'index'])
-    ->middleware(['auth', 'permiso:equipos.ver'])
+    ->middleware(['auth', 'inactividad', 'permiso:equipos.ver'])
     ->name('equipos.index');
 
-    // Exportar equipos a CSV
+
+// Exportar equipos a CSV.
 Route::get('/equipos/exportar-csv', [EquipoController::class, 'exportarCsv'])
-    ->middleware(['auth', 'permiso:equipos.ver'])
+    ->middleware(['auth', 'inactividad', 'permiso:equipos.ver'])
     ->name('equipos.exportarCsv');
+
+// Mostrar imagen privada del equipo.
+Route::get('/equipos/{equipo}/imagen', [EquipoController::class, 'imagen'])
+    ->middleware([
+        'auth',
+        'inactividad',
+        'permiso:equipos.ver'
+    ])
+    ->whereNumber('equipo')
+    ->name('equipos.imagen');
+
 
 // -----------  Categorías  -----------
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'inactividad'])->group(function () {
     // Ver categorías
     Route::get('/categorias', [CategoriaController::class, 'index'])
         ->middleware('permiso:categorias.ver')
@@ -217,34 +230,37 @@ Route::middleware(['auth', 'inactividad'])->group(function () {
         ->middleware('permiso:prestamos.devolver')
         ->name('prestamos.devolver');
 });
+
 // -----------  Solicitudes  -----------
-Route::middleware('auth')
+Route::middleware(['auth', 'inactividad'])
     ->prefix('solicitudes')
     ->name('solicitudes.')
     ->group(function () {
 
-        // Listado de solicitudes
         Route::get('/', [
             SolicitudController::class,
             'index'
         ])->name('index');
 
-        // Mostrar formulario
         Route::get('/crear', [
             SolicitudController::class,
             'create'
-        ])->name('create');
+        ])
+            ->middleware(VerificarPermiso::class . ':solicitudes.crear')
+            ->name('create');
 
-        // Registrar solicitud
         Route::post('/', [
             SolicitudController::class,
             'store'
-        ])->name('store');
+        ])
+            ->middleware(VerificarPermiso::class . ':solicitudes.crear')
+            ->name('store');
 
-        // Cancelar solicitud
         Route::patch('/cancelar', [
             SolicitudController::class,
             'cancelar'
-        ])->name('cancelar');
+        ])
+            ->middleware(VerificarPermiso::class . ':solicitudes.cancelar')
+            ->name('cancelar');
 
     });

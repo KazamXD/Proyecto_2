@@ -6,11 +6,12 @@ use App\Models\solicitud;
 use App\Models\Usuario;
 use App\Models\Equipo;
 use App\Models\Prestamos;
+use App\Models\Configuracion;
+use Carbon\Carbon;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 use Carbon\CarbonImmutable;
@@ -20,30 +21,30 @@ class SolicitudController extends Controller
 {
     public function index()
     {
-        $usuarioId = Auth::id();
+        $usuario = Auth::user();
+        $usuarioId = $usuario->id;
 
         // Comprobar permisos
-        $puedeVerTodas = Gate::allows('solicitudes.ver_todas');
-        $puedeVerPropias = Gate::allows('solicitudes.ver_propias');
-        $puedeAprobar = Gate::allows('solicitudes.aprobar');
-        $puedeRechazar = Gate::allows('solicitudes.rechazar');
-        $puedeCancelar = Gate::allows('solicitudes.cancelar');
-        $puedeCrear = Gate::allows('solicitudes.crear');
+        $puedeVerTodas = $usuario->tienePermiso('solicitudes.ver_todas');
+        $puedeVerPropias = $usuario->tienePermiso('solicitudes.ver_propias');
+        $puedeAprobar = $usuario->tienePermiso('solicitudes.aprobar');
+        $puedeRechazar = $usuario->tienePermiso('solicitudes.rechazar');
+        $puedeCancelar = $usuario->tienePermiso('solicitudes.cancelar');
+        $puedeCrear = $usuario->tienePermiso('solicitudes.crear');
 
         // Negar acceso si no tiene permisos de consulta
         abort_unless($puedeVerTodas || $puedeVerPropias, 403);
 
         // Construir consulta
-        $consulta = solicitud::with('usuario')
+        $consulta = Solicitud::with('usuario')
             ->whereHas('usuario');
 
-        // Si no puede ver todas, mostrar únicamente las propias
+        // Mostrar únicamente las propias si corresponde
         if (!$puedeVerTodas) {
             $consulta->where('usuario_id', $usuarioId);
         }
 
-        // Ejecutar consulta
-        $solicitud = $consulta
+        $solicitudes = $consulta
             ->orderByDesc('id_solicitud')
             ->get();
 
@@ -259,14 +260,12 @@ class SolicitudController extends Controller
 
     public function cancelar(Request $request)
     {
-        // Validar identificador de la solicitud
+        // Validar el ID de la solicitud
         $datos = $request->validate([
             'solicitud_id' => 'required|integer|min:1'
         ]);
 
         $solicitudId = $datos['solicitud_id'];
-
-        // Obtener usuario autenticado
         $usuarioId = Auth::id();
 
         try {
@@ -277,34 +276,56 @@ class SolicitudController extends Controller
             ) {
 
                 // Consultar y bloquear la solicitud
-                $solicitud = solicitudes::where(
+                $solicitud = Solicitud::where(
                     'id_solicitud', $solicitudId
                 )
                     ->lockForUpdate()
                     ->first();
 
-                // Comprobar que existe
+                // Verificar que existe
                 if (!$solicitud) {
                     throw ValidationException::withMessages([
                         'solicitud' => 'La solicitud no existe.'
                     ]);
                 }
 
-                // Comprobar que pertenece al usuario autenticado
+                // Verificar que pertenece al usuario
                 if ((int) $solicitud->usuario_id !== (int) $usuarioId) {
                     throw ValidationException::withMessages([
                         'solicitud' => 'No puedes cancelar solicitudes de otros usuarios.'
                     ]);
                 }
 
-                // Solo cancelar solicitudes pendientes
+                // Verificar el estado
                 if ($solicitud->estado !== 'pendiente') {
                     throw ValidationException::withMessages([
                         'solicitud' => 'Solo puedes cancelar solicitudes pendientes.'
                     ]);
                 }
 
-                // Cambiar estado a cancelada
+                // Obtener la configuración de cancelación
+                $configuracion = Configuracion::findOrFail(1);
+
+                $minutos = $configuracion->cancelacion_minutos;
+
+                // Obtener la fecha de inicio de la solicitud
+                $fechaInicio = Carbon::parse(
+                    $solicitud->fecha_inicio,
+                    'America/Costa_Rica'
+                );
+
+                // Calcular la fecha límite de cancelación
+                $fechaLimite = $fechaInicio->copy()->subMinutes($minutos);
+
+                // Validar la anticipación requerida
+                if (now('America/Costa_Rica')->gt($fechaLimite)) {
+                    throw ValidationException::withMessages([
+                        'cancelacion' => "Debe cancelar la solicitud con al menos "
+                            . $minutos . " minutos de anticipación."
+                    ]);
+                }
+
+                // Actualizar estado
                 $solicitud->estado = 'cancelada';
 
                 if (!$solicitud->save()) {

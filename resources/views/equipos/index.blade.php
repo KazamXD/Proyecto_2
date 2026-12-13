@@ -153,7 +153,7 @@
                                 <td>
                                     @if ($equipo->ruta_imagen)
                                         <img
-                                            src="{{ str_starts_with($equipo->ruta_imagen, 'equipos/') ? asset('storage/' . $equipo->ruta_imagen) : asset($equipo->ruta_imagen) }}"
+                                            src="{{ route('equipos.imagen', $equipo->id_equipo) }}"
                                             alt="Imagen del equipo {{ $equipo->codigo }}"
                                             class="img-thumbnail"
                                             style="width: 90px; height: 70px; object-fit: cover;"

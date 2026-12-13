@@ -156,7 +156,7 @@
                     @if ($equipo->ruta_imagen)
                         <div class="mb-2">
                             <img
-                                src="{{ str_starts_with($equipo->ruta_imagen, 'equipos/') ? asset('storage/' . $equipo->ruta_imagen) : asset($equipo->ruta_imagen) }}"
+                                src="{{ route('equipos.imagen', $equipo->id_equipo) }}"
                                 alt="Imagen del equipo {{ $equipo->codigo }}"
                                 class="img-thumbnail"
                                 style="width: 150px; height: 120px; object-fit: cover;"

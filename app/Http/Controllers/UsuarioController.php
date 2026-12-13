@@ -89,7 +89,9 @@ class UsuarioController extends Controller
         ]);
 
         // 2. Guardar usuario y registrar en bitácora
-        DB::transaction(function () use ($usuario, $datos) {
+        DB::transaction(function () use ($datos) {
+
+            $usuario = new Usuario();
 
             $usuario->nombre = $datos['nombre'];
             $usuario->apellido = $datos['apellido'];
