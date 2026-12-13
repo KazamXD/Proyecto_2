@@ -35,13 +35,20 @@
         </div>
     @endif
 
+    <div class="mb-3 d-flex gap-2">
     @if (in_array('equipos.crear', $permisos))
-        <div class="mb-3">
-            <a href="{{ route('equipos.create') }}" class="btn btn-primary">
-                Registrar equipo
-            </a>
-        </div>
+        <a href="{{ route('equipos.create') }}" class="btn btn-primary">
+            Registrar equipo
+        </a>
     @endif
+
+    @if (in_array('equipos.ver', $permisos))
+        <a href="{{ route('equipos.exportarCsv') }}"
+           class="btn btn-outline-success">
+            Exportar CSV
+        </a>
+    @endif
+</div>
 
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-body">

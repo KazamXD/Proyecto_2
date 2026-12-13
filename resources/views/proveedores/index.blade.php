@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,10 +21,13 @@
             background: white;
             padding: 25px;
             border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,.08);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
         }
 
-        h1 { margin-top: 0; color: #243b53; }
+        h1 {
+            margin-top: 0;
+            color: #243b53;
+        }
 
         .busqueda {
             display: flex;
@@ -38,7 +42,8 @@
             flex: 1;
         }
 
-        button, .boton {
+        button,
+        .boton {
             display: inline-block;
             padding: 9px 13px;
             border: none;
@@ -50,23 +55,38 @@
             font-size: 14px;
         }
 
-        .nuevo { background: #15803d; }
-        .limpiar, .volver { background: #64748b; }
-        .editar { background: #d97706; }
-        .eliminar { background: #dc2626; }
+        .nuevo {
+            background: #15803d;
+        }
+
+        .limpiar,
+        .volver {
+            background: #64748b;
+        }
+
+        .editar {
+            background: #d97706;
+        }
+
+        .eliminar {
+            background: #dc2626;
+        }
 
         table {
             width: 100%;
             border-collapse: collapse;
         }
 
-        th, td {
+        th,
+        td {
             padding: 13px;
             border-bottom: 1px solid #ddd;
             text-align: left;
         }
 
-        th { background: #edf2f7; }
+        th {
+            background: #edf2f7;
+        }
 
         .vacio {
             text-align: center;
@@ -74,7 +94,9 @@
             color: #777;
         }
 
-        .paginacion { margin-top: 20px; }
+        .paginacion {
+            margin-top: 20px;
+        }
 
         .mensaje {
             padding: 12px;
@@ -98,43 +120,62 @@
             align-items: center;
         }
 
-        .acciones form { margin: 0; }
+        .acciones form {
+            margin: 0;
+        }
 
         @media (max-width: 750px) {
-            .contenedor { overflow-x: auto; }
-            .busqueda { flex-wrap: wrap; }
+            .contenedor {
+                overflow-x: auto;
+            }
+
+            .busqueda {
+                flex-wrap: wrap;
+            }
         }
     </style>
 </head>
+
 <body>
     <main class="contenedor">
         <h1>Gestión de proveedores</h1>
 
         @if (session('success'))
-            <div class="mensaje exito">
-                {{ session('success') }}
-            </div>
+        <div class="mensaje exito">
+            {{ session('success') }}
+        </div>
         @endif
 
         @if (session('error'))
-            <div class="mensaje error">
-                {{ session('error') }}
-            </div>
+        <div class="mensaje error">
+            {{ session('error') }}
+        </div>
         @endif
 
-        @if (in_array('proveedores.crear', $permisos ?? [], true))
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+
+            @if (in_array('proveedores.crear', $permisos ?? [], true))
             <a href="{{ route('proveedores.create') }}" class="boton nuevo">
                 + Nuevo proveedor
             </a>
-        @endif
+            @endif
+
+            @if (in_array('proveedores.ver', $permisos ?? [], true))
+            <a href="{{ route('proveedores.exportarCsv') }}"
+                class="boton"
+                style="background: #15803d;">
+                Exportar CSV
+            </a>
+            @endif
+
+        </div>
 
         <form method="GET" action="{{ route('proveedores.index') }}" class="busqueda">
             <input
                 type="text"
                 name="buscar"
                 placeholder="Buscar por nombre, contacto, teléfono o correo..."
-                value="{{ $buscar }}"
-            >
+                value="{{ $buscar }}">
 
             <button type="submit">Buscar</button>
 
@@ -157,46 +198,44 @@
 
             <tbody>
                 @forelse ($proveedores as $proveedor)
-                    <tr>
-                        <td>{{ $proveedor->id_proveedor }}</td>
-                        <td>{{ $proveedor->nombre }}</td>
-                        <td>{{ $proveedor->nombre_contacto ?? 'No registrado' }}</td>
-                        <td>{{ $proveedor->telefono ?? 'No registrado' }}</td>
-                        <td>{{ $proveedor->email ?? 'No registrado' }}</td>
-                        <td>
-                            <div class="acciones">
-                                @if (in_array('proveedores.editar', $permisos ?? [], true))
-                                    <a
-                                        href="{{ route('proveedores.edit', $proveedor->id_proveedor) }}"
-                                        class="boton editar"
-                                    >
-                                        Editar
-                                    </a>
-                                @endif
+                <tr>
+                    <td>{{ $proveedor->id_proveedor }}</td>
+                    <td>{{ $proveedor->nombre }}</td>
+                    <td>{{ $proveedor->nombre_contacto ?? 'No registrado' }}</td>
+                    <td>{{ $proveedor->telefono ?? 'No registrado' }}</td>
+                    <td>{{ $proveedor->email ?? 'No registrado' }}</td>
+                    <td>
+                        <div class="acciones">
+                            @if (in_array('proveedores.editar', $permisos ?? [], true))
+                            <a
+                                href="{{ route('proveedores.edit', $proveedor->id_proveedor) }}"
+                                class="boton editar">
+                                Editar
+                            </a>
+                            @endif
 
-                                @if (in_array('proveedores.eliminar', $permisos ?? [], true))
-                                    <form
-                                        method="POST"
-                                        action="{{ route('proveedores.destroy', $proveedor->id_proveedor) }}"
-                                        onsubmit="return confirm('¿Estás seguro de eliminar este proveedor?');"
-                                    >
-                                        @csrf
-                                        @method('DELETE')
+                            @if (in_array('proveedores.eliminar', $permisos ?? [], true))
+                            <form
+                                method="POST"
+                                action="{{ route('proveedores.destroy', $proveedor->id_proveedor) }}"
+                                onsubmit="return confirm('¿Estás seguro de eliminar este proveedor?');">
+                                @csrf
+                                @method('DELETE')
 
-                                        <button type="submit" class="eliminar">
-                                            Eliminar
-                                        </button>
-                                    </form>
-                                @endif
-                            </div>
-                        </td>
-                    </tr>
+                                <button type="submit" class="eliminar">
+                                    Eliminar
+                                </button>
+                            </form>
+                            @endif
+                        </div>
+                    </td>
+                </tr>
                 @empty
-                    <tr>
-                        <td colspan="6" class="vacio">
-                            No se encontraron proveedores.
-                        </td>
-                    </tr>
+                <tr>
+                    <td colspan="6" class="vacio">
+                        No se encontraron proveedores.
+                    </td>
+                </tr>
                 @endforelse
             </tbody>
         </table>
@@ -210,4 +249,5 @@
         </a>
     </main>
 </body>
+
 </html>

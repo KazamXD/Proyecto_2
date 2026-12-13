@@ -102,4 +102,47 @@ class ProveedorController extends Controller
         return redirect()->route('proveedores.index')
             ->with('success', 'Proveedor eliminado correctamente.');
     }
+
+      // Exportar proveedores a CSV.
+    public function exportarCsv()
+    {
+        $proveedores = Proveedor::whereNull('eliminado_en')
+            ->orderBy('nombre')
+            ->get();
+
+        $nombreArchivo = 'proveedores_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($proveedores) {
+            $salida = fopen('php://output', 'w');
+
+            // BOM para compatibilidad con Excel y caracteres especiales.
+            fwrite($salida, "\xEF\xBB\xBF");
+
+            fputcsv($salida, [
+                'ID',
+                'Nombre',
+                'Nombre del contacto',
+                'Teléfono',
+                'Correo electrónico',
+                'Dirección',
+                'Información general',
+            ], ';');
+
+            foreach ($proveedores as $proveedor) {
+                fputcsv($salida, [
+                    $proveedor->id_proveedor,
+                    $proveedor->nombre,
+                    $proveedor->nombre_contacto,
+                    $proveedor->telefono,
+                    $proveedor->email,
+                    $proveedor->direccion,
+                    $proveedor->informacion_general,
+                ], ';');
+            }
+
+            fclose($salida);
+        }, $nombreArchivo, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
 }

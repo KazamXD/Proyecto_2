@@ -204,4 +204,43 @@ class EquipoController extends Controller
                 ->with('success', 'Equipo eliminado correctamente.');
         });
     }
+    // Exportar equipos a CSV
+    public function exportarCsv()
+    {
+        $equipos = Equipo::with(['categoria', 'proveedor'])
+            ->activos()
+            ->orderBy('codigo')
+            ->get();
+
+        $nombreArchivo = 'equipos_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($equipos) {
+            $salida = fopen('php://output', 'w');
+
+            // BOM para compatibilidad con Excel.
+            fwrite($salida, "\xEF\xBB\xBF");
+
+            fputcsv($salida, [
+                'ID',
+                'Código',
+                'Categoría',
+                'Proveedor',
+                'Estado',
+            ], ';');
+
+            foreach ($equipos as $equipo) {
+                fputcsv($salida, [
+                    $equipo->id_equipo,
+                    $equipo->codigo,
+                    $equipo->categoria->categoria_nombre ?? 'Sin categoría',
+                    $equipo->proveedor->nombre ?? 'Sin proveedor',
+                    $equipo->nombre_estado,
+                ], ';');
+            }
+
+            fclose($salida);
+        }, $nombreArchivo, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
 }

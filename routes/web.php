@@ -44,6 +44,14 @@ Route::get('/usuarios', [UsuarioController::class, 'index'])
         'permiso:usuarios.ver',
     ])
     ->name('usuarios.index');
+    // Exportar usuarios a CSV
+Route::get('/usuarios/exportar-csv', [UsuarioController::class, 'exportarCsv'])
+    ->middleware([
+        'auth',
+        'inactividad',
+        'permiso:usuarios.ver',
+    ])
+    ->name('usuarios.exportarCsv');
 // Crear usuarios, es mas como mostrar el formulario
 Route::get('/usuarios/create', [UsuarioController::class, 'create'])
     ->middleware([
@@ -93,6 +101,11 @@ Route::delete('/usuarios/{usuario}', [UsuarioController::class, 'destroy'])
 Route::get('/equipos', [EquipoController::class, 'index'])
     ->middleware(['auth', 'permiso:equipos.ver'])
     ->name('equipos.index');
+
+    // Exportar equipos a CSV
+Route::get('/equipos/exportar-csv', [EquipoController::class, 'exportarCsv'])
+    ->middleware(['auth', 'permiso:equipos.ver'])
+    ->name('equipos.exportarCsv');
 
 // -----------  Categorías  -----------
 
@@ -175,6 +188,10 @@ Route::middleware(['auth', 'inactividad'])->group(function () {
     Route::delete('/proveedores/{id}', [ProveedorController::class, 'destroy'])
         ->middleware('permiso:proveedores.eliminar')
         ->name('proveedores.destroy');
+            // Exportar proveedores a CSV.
+    Route::get('/proveedores/exportar-csv', [ProveedorController::class, 'exportarCsv'])
+        ->middleware('permiso:proveedores.ver')
+        ->name('proveedores.exportarCsv');
 });
 // ----------- Préstamos -----------
 

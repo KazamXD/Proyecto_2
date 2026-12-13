@@ -297,4 +297,58 @@ class UsuarioController extends Controller
             ->with('success', 'Usuario desactivado correctamente.');
     }
 
+    // exportar usuarios a csv
+    public function exportarCsv()
+    {
+        $usuarios = Usuario::query()
+         ->leftJoin('rol', 'usuarios.rol_id', '=', 'rol.id_rol')
+            ->select(
+                'usuarios.id',
+                'usuarios.nombre',
+                'usuarios.apellido',
+                'usuarios.nom_usuario',
+                'usuarios.email',
+                'rol.nombre_rol',
+                'usuarios.desactivado_en'
+            )
+            ->orderBy('usuarios.id')
+            ->get();
+
+        $nombreArchivo = 'usuarios_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($usuarios) {
+            $salida = fopen('php://output', 'w');
+
+            // BOM para que Excel reconozca correctamente los acentos.
+            fwrite($salida, "\xEF\xBB\xBF");
+
+            fputcsv($salida, [
+                'ID',
+                'Nombre',
+                'Apellido',
+                'Usuario',
+                'Correo electrónico',
+                'Rol',
+                'Estado',
+            ], ';');
+
+            foreach ($usuarios as $usuario) {
+                fputcsv($salida, [
+                    $usuario->id,
+                    $usuario->nombre,
+                    $usuario->apellido,
+                    $usuario->nom_usuario,
+                    $usuario->email,
+                    $usuario->nombre_rol ?? 'Sin rol',
+                    $usuario->desactivado_en ? 'Desactivado' : 'Activo',
+                ], ';');
+            }
+
+            fclose($salida);
+        }, $nombreArchivo, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    
+    }
+
 }
