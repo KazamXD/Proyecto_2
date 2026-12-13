@@ -6,6 +6,8 @@ use App\Models\solicitud;
 use App\Models\Usuario;
 use App\Models\Equipo;
 use App\Models\Prestamos;
+use App\Models\Configuracion;
+use Carbon\Carbon;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -298,6 +300,28 @@ class SolicitudController extends Controller
                 if ($solicitud->estado !== 'pendiente') {
                     throw ValidationException::withMessages([
                         'solicitud' => 'Solo puedes cancelar solicitudes pendientes.'
+                    ]);
+                }
+
+                // Obtener la configuración de cancelación
+                $configuracion = Configuracion::findOrFail(1);
+
+                $minutos = $configuracion->cancelacion_minutos;
+
+                // Obtener la fecha de inicio de la solicitud
+                $fechaInicio = Carbon::parse(
+                    $solicitud->fecha_inicio,
+                    'America/Costa_Rica'
+                );
+
+                // Calcular la fecha límite de cancelación
+                $fechaLimite = $fechaInicio->copy()->subMinutes($minutos);
+
+                // Validar la anticipación requerida
+                if (now('America/Costa_Rica')->gt($fechaLimite)) {
+                    throw ValidationException::withMessages([
+                        'cancelacion' => "Debe cancelar la solicitud con al menos "
+                            . $minutos . " minutos de anticipación."
                     ]);
                 }
 
