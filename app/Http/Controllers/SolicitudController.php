@@ -8,7 +8,7 @@ use App\Models\Equipo;
 use App\Models\Prestamos;
 use App\Models\Configuracion;
 use Carbon\Carbon;
-
+use App\Services\ServicioBitacora;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -214,8 +214,7 @@ class SolicitudController extends Controller
                 }
 
                 // Comprobar duración máxima
-                $fechaMaxima = $fechaInicio->addDays($diasMaximos);
-
+                $fechaMaxima = $fechaInicio->copy()->addDays($diasMaximos);
                 if ($fechaFin->greaterThan($fechaMaxima)) {
                     throw ValidationException::withMessages([
                         'fecha_fin' => "La solicitud supera el máximo permitido de {$diasMaximos} días."
@@ -233,7 +232,21 @@ class SolicitudController extends Controller
                 // Registrar equipos solicitados
                 $solicitud->equipos()->attach($equiposIds);
 
-                // TODO: Integrar ServicioBitacora aquí.
+                // Integrar ServicioBitacora
+                ServicioBitacora::registrar(
+                    $usuarioId,
+                    'CREAR',
+                    'solicitudes',
+                    $solicitud->id_solicitud,
+                    null,
+                    [
+                        'usuario_id' => $usuarioId,
+                        'fecha_inicio' => $solicitud->fecha_inicio,
+                        'fecha_fin' => $solicitud->fecha_fin,
+                        'estado' => $solicitud->estado,
+                        'equipos' => $equiposIds
+                    ]
+                );
 
             });
 
@@ -334,7 +347,15 @@ class SolicitudController extends Controller
                     ]);
                 }
 
-                // TODO: Integrar ServicioBitacora.
+                // Integrar ServicioBitacora.
+                ServicioBitacora::registrar(
+                    $usuarioId,
+                    'cancelar',
+                    'solicitudes',
+                    $solicitudId,
+                    ['estado' => 'pendiente'],
+                    ['estado' => 'cancelada']
+                );
 
             });
 
