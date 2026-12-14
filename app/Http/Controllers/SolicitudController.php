@@ -463,4 +463,164 @@ class SolicitudController extends Controller
             ]);
         }
     }
+
+    public function aprobar(Request $request)
+    {
+        $datos = $request->validate([
+            'solicitud_id' => 'required|integer|min:1'
+        ]);
+
+        $solicitudId = $datos['solicitud_id'];
+        $usuarioId = Auth::id();
+
+        try {
+
+            DB::transaction(function () use (
+                $solicitudId,
+                $usuarioId
+            ) {
+
+                // Consultar y bloquear la solicitud
+                $solicitud = Solicitud::where(
+                    'id_solicitud', $solicitudId
+                )
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$solicitud) {
+                    throw ValidationException::withMessages([
+                        'solicitud' => 'La solicitud no existe.'
+                    ]);
+                }
+
+                // Verificar el estado
+                if ($solicitud->estado !== 'pendiente') {
+                    throw ValidationException::withMessages([
+                        'solicitud' => 'Solo puedes aprobar solicitudes pendientes.'
+                    ]);
+                }
+
+                // Verificar que la solicitud no haya vencido
+                if ($solicitud->fecha_inicio->lte(now())) {
+                    throw ValidationException::withMessages([
+                        'solicitud' => 'La fecha de inicio de la solicitud ya pasó.'
+                    ]);
+                }
+
+                            // Obtener los equipos solicitados
+                $equiposIds = $solicitud->equipos()
+                    ->pluck('equipos.id_equipo')
+                    ->sort()
+                    ->values()
+                    ->all();
+
+                if (empty($equiposIds)) {
+                    throw ValidationException::withMessages([
+                        'equipos' => 'La solicitud no contiene equipos.'
+                    ]);
+                }
+
+                // Verificar y bloquear los equipos
+                $equiposValidos = Equipo::solicitables()
+                    ->whereIn('equipos.id_equipo', $equiposIds)
+                    ->whereHas('categoria', function ($query) {
+                        $query->whereNull('categorias.eliminado_en');
+                    })
+                    ->orderBy('equipos.id_equipo')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($equiposValidos->count() !== count($equiposIds)) {
+                    throw ValidationException::withMessages([
+                        'equipos' => 'Uno de los equipos ya no está disponible.'
+                    ]);
+                }
+
+                            // Comprobar préstamos incompatibles
+                $conflictoPrestamo = Prestamos::activos()
+                    ->whereHas('equipos', function ($query) use ($equiposIds) {
+                        $query->whereIn('equipos.id_equipo', $equiposIds);
+                    })
+                    ->where(function ($query) use ($solicitud) {
+                        $query->where('estado', 'retrasado')
+                            ->orWhere('fecha_limite', '<', now())
+                            ->orWhere(function ($query) use ($solicitud) {
+                                $query
+                                    ->where('fecha_entrega', '<', $solicitud->fecha_fin)
+                                    ->where('fecha_limite', '>', $solicitud->fecha_inicio);
+                            });
+                    })
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($conflictoPrestamo) {
+                    throw ValidationException::withMessages([
+                        'equipos' => 'Existe un préstamo activo incompatible con la solicitud.'
+                    ]);
+                }
+
+                // Comprobar solicitudes aprobadas incompatibles
+                $conflictoSolicitud = Solicitud::where(
+                    'estado', 'aprobada'
+                )
+                    ->where('id_solicitud', '<>', $solicitudId)
+                    ->where('fecha_inicio', '<', $solicitud->fecha_fin)
+                    ->where('fecha_fin', '>', $solicitud->fecha_inicio)
+                    ->whereHas('equipos', function ($query) use ($equiposIds) {
+                        $query->whereIn('equipos.id_equipo', $equiposIds);
+                    })
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($conflictoSolicitud) {
+                    throw ValidationException::withMessages([
+                        'equipos' => 'Existe otra solicitud aprobada para el mismo equipo y período.'
+                    ]);
+                }
+                            // Actualizar la solicitud
+                $solicitud->estado = 'aprobada';
+                $solicitud->revisado_por = $usuarioId;
+                $solicitud->fecha_revision = now();
+                $solicitud->motivo_rechazo = null;
+
+                if (!$solicitud->save()) {
+                    throw ValidationException::withMessages([
+                        'solicitud' => 'No se pudo aprobar la solicitud.'
+                    ]);
+                }
+
+                // Registrar en bitácora
+                ServicioBitacora::registrar(
+                    $usuarioId,
+                    'APROBAR',
+                    'solicitudes',
+                    $solicitudId,
+                    ['estado' => 'pendiente'],
+                    [
+                        'estado' => 'aprobada',
+                        'revisado_por' => $usuarioId,
+                        'fecha_revision' => $solicitud->fecha_revision,
+                        'equipos' => $equiposIds
+                    ]
+                );
+
+            });
+
+            return redirect()
+                ->route('solicitudes.index')
+                ->with('success', 'Solicitud aprobada correctamente.');
+
+        } catch (ValidationException $e) {
+
+            throw $e;
+
+        } catch (Throwable $e) {
+
+            report($e);
+
+            return back()->withErrors([
+                'sistema' => 'Ocurrió un error al aprobar la solicitud.'
+            ]);
+        }
+    }
 }
