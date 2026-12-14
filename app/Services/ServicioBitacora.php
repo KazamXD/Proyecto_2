@@ -28,7 +28,7 @@ class ServicioBitacora
                 ? json_encode($valoresDespues, JSON_THROW_ON_ERROR)
                 : null,
 
-            'ip' => request()->ip(),
+            'ip' => app()->runningInConsole() ? null : request()->ip(),
         ]);
     }
 }

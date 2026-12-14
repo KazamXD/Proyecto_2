@@ -141,3 +141,19 @@ php artisan prestamos:actualizar-retrasos
 Para detener el programador, presionar Ctrl + C.
 
 ## Cola de trabajos
+
+El sistema utiliza la base de datos para almacenar los trabajos pendientes de ejecución.
+En el archivo .env debe estar configurado:
+
+   QUEUE_CONNECTION=database
+
+Para iniciar el procesador de trabajos, abrir una terminal adicional desde el directorio raíz del proyecto y ejecutar:
+
+   php artisan queue:work
+
+La terminal debe permanecer abierta mientras se utiliza el sistema.
+Para consultar los trabajos que hayan fallado:
+
+   php artisan queue:failed
+
+Para detener el procesador de trabajos, presionar Ctrl + C.

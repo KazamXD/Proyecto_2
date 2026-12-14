@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\Models\Prestamos;
+use App\Jobs\ActualizarPrestamosRetrasadosJob;
 
 class ActualizarPrestamosRetrasados extends Command
 {
@@ -13,15 +13,9 @@ class ActualizarPrestamosRetrasados extends Command
 
     public function handle(): int
     {
-        // Actualizar los préstamos cuya fecha límite ha vencido
-        $actualizados = Prestamos::where('estado', 'prestado')
-            ->whereNull('fecha_devolucion')
-            ->where('fecha_limite', '<', now())
-            ->update([
-                'estado' => 'retrasado'
-            ]);
+        ActualizarPrestamosRetrasadosJob::dispatch();
 
-        $this->info("Préstamos actualizados: " . $actualizados);
+        $this->info('Trabajo enviado a la cola.');
 
         return Command::SUCCESS;
     }

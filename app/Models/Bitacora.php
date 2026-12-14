@@ -8,7 +8,7 @@ class Bitacora extends Model
 {
     protected $table = 'bitacora';
     protected $primaryKey = 'id';
-    public $timestanmps = false;
+    public $timestamps = false;
     public $incrementing = true;
     protected $keyType = 'int';
 
