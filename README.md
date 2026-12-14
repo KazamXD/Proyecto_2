@@ -87,7 +87,36 @@ Este comando crea las tablas e ingresa datos de prueba con sus usuarios, contras
 
 ## Despliegue local
 
+Una vez instaladas las dependencias y configurada la base de datos, se debe iniciar el servidor de desarrollo de Laravel.
+Verificar que el servicio de MariaDB esté en ejecución.
+Desde el directorio raíz del proyecto, ejecutar:
+
+php artisan serve
+
+Acceder al sistema desde el navegador mediante la siguiente dirección:
+
+http://127.0.0.1:8000
+
+Iniciar sesión con alguna de las credenciales de prueba indicadas en el siguiente apartado.
+El servidor debe permanecer en ejecución mientras se utiliza el sistema. Para detenerlo, presionar Ctrl + C en la terminal.
+
 ## Credenciales de prueba
+
+Al ejecutar los seeders se crean las siguientes cuentas de prueba:
+
+Rol                         Usuario             Contraseña
+
+Administrador               cadmin                123456
+
+Operador de Préstamos       aoperadora            Prueba123!
+
+Usuario Estándar            lempleado             Prueba123!
+
+Usuario Estándar            minactiva             Prueba123!
+
+Cada usuario tiene acceso a las funcionalidades correspondientes a los permisos de su rol.
+La cuenta minactiva permite comprobar que los usuarios desactivados no pueden iniciar sesión en el sistema.
+Estas credenciales son únicamente para pruebas en el entorno local.
 
 ## Tarea programada
 
