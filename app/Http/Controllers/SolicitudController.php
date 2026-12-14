@@ -623,4 +623,118 @@ class SolicitudController extends Controller
             ]);
         }
     }
+
+    public function exportarCsv()
+    {
+        $usuario = Auth::user();
+
+        // Comprobar permisos de consulta
+        $puedeVerTodas = $usuario->tienePermiso('solicitudes.ver_todas');
+        $puedeVerPropias = $usuario->tienePermiso('solicitudes.ver_propias');
+
+        abort_unless($puedeVerTodas || $puedeVerPropias, 403);
+
+        // Consultar solicitudes y sus relaciones
+        $consulta = Solicitud::with([
+            'usuario',
+            'equipos.categoria',
+            'revisor'
+        ])->whereHas('usuario');
+
+        // Exportar únicamente las propias si corresponde
+        if (!$puedeVerTodas) {
+            $consulta->where('usuario_id', $usuario->id);
+        }
+
+        $solicitudes = $consulta
+            ->orderByDesc('id_solicitud')
+            ->get();
+
+        $nombreArchivo = 'solicitudes_' 
+            . now()->format('Ymd_His') . '.csv';
+
+        // Registrar exportación en bitácora
+        ServicioBitacora::registrar(
+            $usuario->id,
+            'EXPORTAR_CSV',
+            'solicitudes',
+            null,
+            null,
+            [
+                'cantidad_registros' => $solicitudes->count(),
+                'archivo' => $nombreArchivo
+            ]
+        );
+
+        return response()->streamDownload(function () use ($solicitudes) {
+
+            $salida = fopen('php://output', 'w');
+
+            fwrite($salida, "\xEF\xBB\xBF");
+
+            // Encabezados del CSV
+            fputcsv($salida, [
+                'ID',
+                'Usuario',
+                'Equipos',
+                'Categorías',
+                'Fecha de solicitud',
+                'Fecha de inicio',
+                'Fecha de fin',
+                'Estado',
+                'Revisado por',
+                'Fecha de revisión',
+                'Motivo del rechazo'
+            ], ';', '"', '');
+
+            // Exportar cada solicitud
+            foreach ($solicitudes as $solicitud) {
+
+                $equipos = $solicitud->equipos
+                    ->pluck('codigo')
+                    ->implode(', ');
+
+                $categorias = $solicitud->equipos
+                    ->map(function ($equipo) {
+                        return $equipo->categoria->categoria_nombre
+                            ?? 'Sin categoría';
+                    })
+                    ->unique()
+                    ->implode(', ');
+
+                $fila = [
+                    $solicitud->id_solicitud,
+                    $solicitud->usuario->nom_usuario,
+                    $equipos,
+                    $categorias,
+                    $solicitud->fecha_solicitud,
+                    $solicitud->fecha_inicio,
+                    $solicitud->fecha_fin,
+                    $solicitud->estado,
+                    $solicitud->revisor->nom_usuario ?? '',
+                    $solicitud->fecha_revision ?? '',
+                    $solicitud->motivo_rechazo ?? ''
+                ];
+
+                // Prevenir inyección de fórmulas CSV
+                $fila = array_map(function ($valor) {
+                    $valor = (string) $valor;
+
+                    if (preg_match('/^(?:\s*[=+\-@]|\t|\r|\n)/u', $valor)) {
+                        return "'" . $valor;
+                    }
+
+                    return $valor;
+                }, $fila);
+
+                fputcsv($salida, $fila, ';', '"', '');
+            }
+
+            fclose($salida);
+
+        }, $nombreArchivo, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store'
+        ]);
+    }
 }

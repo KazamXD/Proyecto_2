@@ -19,6 +19,11 @@
             <p class="text-muted mb-0">Consulta y control de préstamos de equipos.</p>
         </div>
 
+        <a href="{{ route('prestamos.exportarCsv') }}"
+        class="btn btn-outline-success">
+            Exportar CSV
+        </a>
+
         <div>
             <a href="{{ route('dashboard') }}" class="btn btn-secondary">
                 Volver al inicio

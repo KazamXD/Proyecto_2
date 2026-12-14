@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Illuminate\Validation\ValidationException;
+use App\Services\ServicioBitacora;
 
 class PrestamoController extends Controller
 {
@@ -191,6 +192,25 @@ class PrestamoController extends Controller
                 $equipo->nombre_estado = 'Prestado';
                 $equipo->save();
             }
+            
+
+            // Registrar creación en bitácora
+            ServicioBitacora::registrar(
+                Auth::id(),
+                'CREAR',
+                'prestamos',
+                $prestamo->id_prestamo,
+                null,
+                [
+                    'usuario_id' => $prestamo->usuario_id,
+                    'operador_id' => $prestamo->operador_id,
+                    'fecha_entrega' => $prestamo->fecha_entrega,
+                    'fecha_limite' => $prestamo->fecha_limite,
+                    'estado' => $prestamo->estado,
+                    'equipos' => $idsEquipos->all()
+                ]
+            );
+
         }, 3);
 
         return redirect()->route('prestamos.index')
@@ -255,12 +275,134 @@ class PrestamoController extends Controller
                 }
             }
 
+            // Guardar valores anteriores
+            $valoresAntes = [
+                'estado' => $registro->estado,
+                'fecha_devolucion' => $registro->fecha_devolucion
+            ];
+
+            // Actualizar préstamo
             $registro->fecha_devolucion = now();
             $registro->estado = 'devuelto';
             $registro->save();
+
+            // Registrar devolución en bitácora
+            ServicioBitacora::registrar(
+                Auth::id(),
+                'DEVOLVER',
+                'prestamos',
+                $registro->id_prestamo,
+                $valoresAntes,
+                [
+                    'estado' => $registro->estado,
+                    'fecha_devolucion' => $registro->fecha_devolucion,
+                    'equipos' => $idsEquipos->all()
+                ]
+            );
         }, 3);
 
         return redirect()->route('prestamos.index')
             ->with('success', 'Devolución registrada correctamente.');
+    }
+
+    public function exportarCsv()
+    {
+        $usuario = Auth::user();
+
+        abort_unless(
+            $usuario && $usuario->tienePermiso('prestamos.ver'),
+            403
+        );
+
+        // Consultar préstamos y relaciones
+        $prestamos = Prestamos::with([
+            'usuario',
+            'operador',
+            'equipos.categoria'
+        ])
+            ->orderByDesc('id_prestamo')
+            ->get();
+
+        $nombreArchivo = 'prestamos_'
+            . now()->format('Ymd_His') . '.csv';
+
+        // Registrar exportación en bitácora
+        ServicioBitacora::registrar(
+            $usuario->id,
+            'EXPORTAR_CSV',
+            'prestamos',
+            null,
+            null,
+            [
+                'cantidad_registros' => $prestamos->count(),
+                'archivo' => $nombreArchivo
+            ]
+        );
+
+        return response()->streamDownload(function () use ($prestamos) {
+
+            $salida = fopen('php://output', 'w');
+
+            fwrite($salida, "\xEF\xBB\xBF");
+
+            // Encabezados
+            fputcsv($salida, [
+                'ID',
+                'Usuario',
+                'Operador',
+                'Equipos',
+                'Categorías',
+                'Fecha de entrega',
+                'Fecha límite',
+                'Fecha de devolución',
+                'Estado'
+            ], ';', '"', '');
+
+            foreach ($prestamos as $prestamo) {
+
+                $equipos = $prestamo->equipos
+                    ->pluck('codigo')
+                    ->implode(', ');
+
+                $categorias = $prestamo->equipos
+                    ->map(function ($equipo) {
+                        return $equipo->categoria->categoria_nombre
+                            ?? 'Sin categoría';
+                    })
+                    ->unique()
+                    ->implode(', ');
+
+                $fila = [
+                    $prestamo->id_prestamo,
+                    $prestamo->usuario->nom_usuario ?? '',
+                    $prestamo->operador->nom_usuario ?? '',
+                    $equipos,
+                    $categorias,
+                    $prestamo->fecha_entrega,
+                    $prestamo->fecha_limite,
+                    $prestamo->fecha_devolucion ?? '',
+                    $prestamo->estado
+                ];
+
+                // Prevenir inyección de fórmulas CSV
+                $fila = array_map(function ($valor) {
+                    $valor = (string) $valor;
+
+                    if (preg_match('/^(?:\s*[=+\-@]|\t|\r|\n)/u', $valor)) {
+                        return "'" . $valor;
+                    }
+
+                    return $valor;
+                }, $fila);
+
+                fputcsv($salida, $fila, ';', '"', '');
+            }
+
+            fclose($salida);
+
+        }, $nombreArchivo, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'private, no-store'
+        ]);
     }
 }

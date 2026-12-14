@@ -171,28 +171,28 @@
                 </div>
                 @endif
 
-                @if ($puedeCrearSolicitudes)
-                <div class="col-md-4">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-body">
-                            <h5 class="card-title">Solicitudes</h5>
-                            <p class="card-text">
-                                Solicitar equipos para una fecha determinada.
-                            </p>
+                @if ($puedeVerSolicitudes)
+                    <div class="col-md-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">Solicitudes</h5>
+                                <p class="card-text">
+                                    Consulta y gestión de solicitudes de equipos.
+                                </p>
 
-                            @if (Route::has('solicitudes.create'))
-                            <a href="{{ route('solicitudes.create') }}"
-                                class="btn btn-info">
-                                Nueva solicitud
-                            </a>
-                            @else
-                            <button class="btn btn-info" disabled>
-                                Próximamente
-                            </button>
-                            @endif
+                                @if (Route::has('solicitudes.index'))
+                                    <a href="{{ route('solicitudes.index') }}"
+                                        class="btn btn-info">
+                                        Ver solicitudes
+                                    </a>
+                                @else
+                                    <button class="btn btn-info" disabled>
+                                        Próximamente
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                     </div>
-                </div>
                 @endif
 
             </div>

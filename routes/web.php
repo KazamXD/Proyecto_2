@@ -230,19 +230,30 @@ Route::middleware(['auth', 'inactividad'])->group(function () {
     Route::put('/prestamos/{prestamo}/devolver', [PrestamoController::class, 'devolver'])
         ->middleware('permiso:prestamos.devolver')
         ->name('prestamos.devolver');
+
+    // Exportar préstamos a CSV
+    Route::get('/prestamos/exportar-csv', [
+        PrestamoController::class,
+        'exportarCsv'
+    ])
+        ->middleware('permiso:prestamos.ver')
+        ->name('prestamos.exportarCsv');
 });
 
 // -----------  Solicitudes  -----------
+
 Route::middleware(['auth', 'inactividad'])
     ->prefix('solicitudes')
     ->name('solicitudes.')
     ->group(function () {
 
+        // Ver solicitudes
         Route::get('/', [
             SolicitudController::class,
             'index'
         ])->name('index');
 
+        // Mostrar formulario de solicitud
         Route::get('/crear', [
             SolicitudController::class,
             'create'
@@ -250,6 +261,7 @@ Route::middleware(['auth', 'inactividad'])
             ->middleware(VerificarPermiso::class . ':solicitudes.crear')
             ->name('create');
 
+        // Guardar solicitud
         Route::post('/', [
             SolicitudController::class,
             'store'
@@ -257,6 +269,7 @@ Route::middleware(['auth', 'inactividad'])
             ->middleware(VerificarPermiso::class . ':solicitudes.crear')
             ->name('store');
 
+        // Cancelar solicitudes
         Route::patch('/cancelar', [
             SolicitudController::class,
             'cancelar'
@@ -264,12 +277,19 @@ Route::middleware(['auth', 'inactividad'])
             ->middleware(VerificarPermiso::class . ':solicitudes.cancelar')
             ->name('cancelar');
 
+        // Aprobar solicitudes
         Route::patch('/aprobar', [SolicitudController::class, 'aprobar'])
             ->middleware(VerificarPermiso::class . ':solicitudes.aprobar')
             ->name('aprobar');
 
+        // Rechazar solicitudes
         Route::patch('/rechazar', [SolicitudController::class, 'rechazar'])
             ->middleware(VerificarPermiso::class . ':solicitudes.rechazar')
             ->name('rechazar');
+
+        // Exportar solicitudes a CSV.
+        Route::get('/exportar-csv', [SolicitudController::class, 'exportarCsv'])
+            ->middleware(VerificarPermiso::class . ':reportes.ver')
+            ->name('exportarCsv');
 
     });

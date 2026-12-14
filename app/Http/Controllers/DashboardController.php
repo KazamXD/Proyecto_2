@@ -81,6 +81,14 @@ class DashboardController extends Controller
             true
         );
 
+        $puedeVerSolicitudes = in_array('solicitudes.ver_todas', 
+            $permisos,
+            true
+        ) || in_array('solicitudes.ver_propias',
+            $permisos,
+            true
+        );
+
         return view('dashboard', compact(
             'usuario',
             'permisos',
@@ -90,7 +98,9 @@ class DashboardController extends Controller
             'puedeVerProveedores',
             'puedeCrearPrestamos',
             'puedeVerPrestamos',
-            'puedeCrearSolicitudes'
+            'puedeCrearSolicitudes',
+            'puedeVerSolicitudes'
         ));
+
     }
 }

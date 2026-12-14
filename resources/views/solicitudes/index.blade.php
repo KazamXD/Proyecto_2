@@ -272,6 +272,13 @@
 
                 </table>
 
+                @if(Auth::user()->tienePermiso('reportes.ver'))
+                    <a href="{{ route('solicitudes.exportarCsv') }}"
+                    class="btn btn-outline-success">
+                        Exportar CSV
+                    </a>
+                @endif
+
                 <!-- Botón Volver -->
                 <a href="{{ route('dashboard') }}" class="btn btn-secondary">
                     Volver al Dashboard
