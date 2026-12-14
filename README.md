@@ -62,7 +62,28 @@ Las dependencias de Laravel y del frontend se instalan mediante Composer y npm, 
 
 ## Configuración de la base de datos
 
+1. Iniciar el servicio de MySQL.
 
+2. Crear una base de datos:
+    CREATE DATABASE equipo_computo
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_general_ci;
+    
+3. Configurar la conexion en el archivo .env
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=equipo_computo
+    DB_USERNAME=root
+    DB_PASSWORD=
+Los datos anteriores deben completarse según la configuracion local de MySQL o MariaDB.
+
+4. Limpiar caché:
+    php artisan config:clear
+
+5. Ejecutar la migracion y los seeders:
+    php artisan migrate --seed
+Este comando crea las tablas e ingresa datos de prueba con sus usuarios, contraseñas hasheadas y roles.
 
 ## Despliegue local
 

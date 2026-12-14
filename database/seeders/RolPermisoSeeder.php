@@ -72,7 +72,7 @@ class RolPermisoSeeder extends Seeder
                 }
                 DB::table('rol_permiso')->insertOrIgnore([
                     'rol_id' => $rolId,
-                    'permiso_clave' => $permiso,
+                    'permiso_id' => $permiso,
                 ]);
             }
         }
