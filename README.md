@@ -33,32 +33,39 @@ Las dependencias de Laravel y del frontend se instalan mediante Composer y npm, 
 
 1. Clonar el repositorio:
  
-   - bash: git clone https://github.com/KazamXD/Proyecto_2
+   - bash: 
+            git clone https://github.com/KazamXD/Proyecto_2
 
 
 2. Ingresar al directorio del proyecto:
 
-   - bash: cd Proyecto_2
+   - bash: 
+            cd Proyecto_2
 
 3. Instalar las dependencias de PHP:
 
-   - bash: composer install
+   - bash: 
+            composer install
 
 4. Instalar las dependencias del frontend:
 
-   - bash: npm install
+   - bash: 
+            npm install
 
 5. Crear el archivo de configuración `.env` a partir del archivo `.env.example`:
 
-   - bash: cp .env.example .env
+   - bash: 
+            cp .env.example .env
 
 6. Generar la clave de la aplicación:
 
-   - bash: php artisan key:generate
+   - bash: 
+            php artisan key:generate
 
 7. Compilar los recursos del frontend:
  
-  - bash: npm run build
+  - bash: 
+            npm run build
 
 ## Configuración de la base de datos
 
@@ -119,5 +126,18 @@ La cuenta minactiva permite comprobar que los usuarios desactivados no pueden in
 Estas credenciales son únicamente para pruebas en el entorno local.
 
 ## Tarea programada
+
+El sistema cuenta con una tarea programada que actualiza cada minuto el estado de los préstamos cuya fecha límite de devolución ha vencido.
+Para iniciar la tarea programada, abrir una terminal adicional desde el directorio raíz del proyecto y ejecutar:
+
+   php artisan schedule:work
+
+   Para consultar las tareas programadas:
+
+   php artisan schedule:list
+
+También se puede ejecutar manualmente la actualización de préstamos retrasados:
+php artisan prestamos:actualizar-retrasos
+Para detener el programador, presionar Ctrl + C.
 
 ## Cola de trabajos
