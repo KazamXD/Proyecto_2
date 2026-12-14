@@ -74,6 +74,7 @@
                         <tr>
                             <th>ID</th>
                             <th>Usuario</th>
+                            <th>Equipo</th>
                             <th>Fecha de inicio</th>
                             <th>Fecha de devolución</th>
                             <th>Estado</th>
@@ -95,6 +96,21 @@
                                 <!-- Usuario -->
                                 <td>
                                     {{ $solicitud->usuario->nom_usuario }}
+                                </td>
+
+                                <!-- Equipo -->
+                                <td>
+                                    @forelse($solicitud->equipos as $equipo)
+                                        <div class="mb-1">
+                                            <strong>{{ $equipo->codigo }}</strong>
+                                            <br>
+                                            <small class="text-muted">
+                                                {{ $equipo->categoria->categoria_nombre ?? 'Sin categoría' }}
+                                            </small>
+                                        </div>
+                                    @empty
+                                        <span class="text-muted">Sin equipos</span>
+                                    @endforelse
                                 </td>
 
                                 <!-- Fecha de inicio -->

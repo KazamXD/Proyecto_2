@@ -36,7 +36,7 @@ class SolicitudController extends Controller
         abort_unless($puedeVerTodas || $puedeVerPropias, 403);
 
         // Construir consulta
-        $consulta = Solicitud::with('usuario')
+        $consulta = Solicitud::with(['usuario', 'equipos.categoria'])
             ->whereHas('usuario');
 
         // Mostrar únicamente las propias si corresponde
@@ -373,6 +373,93 @@ class SolicitudController extends Controller
 
             return back()->withErrors([
                 'sistema' => 'Ocurrió un error al cancelar la solicitud.'
+            ]);
+        }
+    }
+
+    public function rechazar(Request $request)
+    {
+        $datos = $request->validate([
+            'solicitud_id' => 'required|integer|min:1',
+            'motivo_rechazo' => 'required|string|max:255'
+        ]);
+
+        $solicitudId = $datos['solicitud_id'];
+        $usuarioId = Auth::id();
+        $motivo = $datos['motivo_rechazo'];
+
+        try {
+
+            DB::transaction(function () use (
+                $solicitudId,
+                $usuarioId,
+                $motivo
+            ) {
+
+                // Consultar y bloquear la solicitud
+                $solicitud = Solicitud::where(
+                    'id_solicitud', $solicitudId
+                )
+                    ->lockForUpdate()
+                    ->first();
+
+                // Verificar que existe
+                if (!$solicitud) {
+                    throw ValidationException::withMessages([
+                        'solicitud' => 'La solicitud no existe.'
+                    ]);
+                }
+
+                // Verificar el estado
+                if ($solicitud->estado !== 'pendiente') {
+                    throw ValidationException::withMessages([
+                        'solicitud' => 'Solo puedes rechazar solicitudes pendientes.'
+                    ]);
+                }
+
+                // Actualizar la solicitud
+                $solicitud->estado = 'rechazada';
+                $solicitud->revisado_por = $usuarioId;
+                $solicitud->fecha_revision = now();
+                $solicitud->motivo_rechazo = $motivo;
+
+                if (!$solicitud->save()) {
+                    throw ValidationException::withMessages([
+                        'solicitud' => 'No se pudo rechazar la solicitud.'
+                    ]);
+                }
+
+                // Registrar en bitácora
+                ServicioBitacora::registrar(
+                    $usuarioId,
+                    'RECHAZAR',
+                    'solicitudes',
+                    $solicitudId,
+                    ['estado' => 'pendiente'],
+                    [
+                        'estado' => 'rechazada',
+                        'revisado_por' => $usuarioId,
+                        'fecha_revision' => $solicitud->fecha_revision,
+                        'motivo_rechazo' => $motivo
+                    ]
+                );
+
+            });
+
+            return redirect()
+                ->route('solicitudes.index')
+                ->with('success', 'Solicitud rechazada correctamente.');
+
+        } catch (ValidationException $e) {
+
+            throw $e;
+
+        } catch (Throwable $e) {
+
+            report($e);
+
+            return back()->withErrors([
+                'sistema' => 'Ocurrió un error al rechazar la solicitud.'
             ]);
         }
     }

@@ -264,11 +264,11 @@ Route::middleware(['auth', 'inactividad'])
             ->middleware(VerificarPermiso::class . ':solicitudes.cancelar')
             ->name('cancelar');
 
-        Route::post('/aprobar', [SolicitudController::class, 'aprobar'])
+        Route::patch('/aprobar', [SolicitudController::class, 'aprobar'])
             ->middleware(VerificarPermiso::class . ':solicitudes.aprobar')
             ->name('aprobar');
 
-        Route::post('/rechazar', [SolicitudController::class, 'rechazar'])
+        Route::patch('/rechazar', [SolicitudController::class, 'rechazar'])
             ->middleware(VerificarPermiso::class . ':solicitudes.rechazar')
             ->name('rechazar');
 

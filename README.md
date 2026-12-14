@@ -122,13 +122,9 @@ El servidor debe permanecer en ejecución mientras se utiliza el sistema. Para d
 Al ejecutar los seeders se crean las siguientes cuentas de prueba:
 
 |Rol                         |   Usuario  |           | Contraseña |
-|----------------------------|------------|-----------|------------|
 |Administrador               |   cadmin   |           |   123456   |
-|----------------------------|------------|-----------|------------|
 |Operador de Préstamos       | aoperadora |           | Prueba123! |
-|----------------------------|------------|-----------|------------| 
 |Usuario Estándar            |  lempleado |           | Prueba123! |
-|----------------------------|------------|-----------|------------| 
 |Usuario Estándar            |  minactiva |           | Prueba123! |
 
 Cada usuario tiene acceso a las funcionalidades correspondientes a los permisos de su rol.
