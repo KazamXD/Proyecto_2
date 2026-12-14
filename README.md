@@ -34,7 +34,7 @@ Las dependencias de Laravel y del frontend se instalan mediante Composer y npm, 
 1. Clonar el repositorio:
  
    - bash: 
-            git clone https://github.com/KazamXD/Proyecto_2
+            -git clone https://github.com/KazamXD/Proyecto_2
 
 
 2. Ingresar al directorio del proyecto:
