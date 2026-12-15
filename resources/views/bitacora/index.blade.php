@@ -61,6 +61,11 @@
                         Limpiar
                     </a>
 
+                    <a href="{{ route('bitacora.exportarCsv', ['accion' => $accion]) }}"
+                        class="btn btn-outline-success">
+                            Exportar CSV
+                    </a>
+
                 </div>
             </form>
 

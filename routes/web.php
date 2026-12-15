@@ -292,10 +292,18 @@ Route::middleware(['auth', 'inactividad'])
         Route::get('/exportar-csv', [SolicitudController::class, 'exportarCsv'])
             ->middleware(VerificarPermiso::class . ':reportes.ver')
             ->name('exportarCsv');
+    });
 
         // ----------- Bitácora -----------
-});
+
         Route::get('/bitacora', [BitacoraController::class, 'index'])
             ->middleware(['auth', 'inactividad', 'permiso:reportes.ver'])
             ->name('bitacora.index');
+
+        Route::get('/bitacora/exportar-csv', [
+            BitacoraController::class,
+            'exportarCsv'
+        ])
+            ->middleware(['auth', 'inactividad', 'permiso:reportes.ver'])
+            ->name('bitacora.exportarCsv');
 
