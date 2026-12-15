@@ -29,7 +29,6 @@ class PrestamoController extends Controller
         $puedeCrear = $usuario->tienePermiso('prestamos.crear');
         $puedeDevolver = $usuario->tienePermiso('prestamos.devolver');
 
-        $this->actualizarRetrasos();
 
         $prestamos = Prestamos::with([
             'usuario',
@@ -44,16 +43,6 @@ class PrestamoController extends Controller
             'puedeCrear',
             'puedeDevolver'
         ));
-    }
-
-    private function actualizarRetrasos(): void
-    {
-        Prestamos::where('estado', 'prestado')
-            ->whereNull('fecha_devolucion')
-            ->where('fecha_limite', '<', now())
-            ->update([
-                'estado' => 'retrasado'
-            ]);
     }
 
     // Mostrar formulario de registro

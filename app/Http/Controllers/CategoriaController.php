@@ -9,6 +9,7 @@ use Illuminate\View\View;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Services\ServicioBitacora;
 
 class CategoriaController extends Controller
 {
@@ -67,7 +68,17 @@ class CategoriaController extends Controller
             ],
         ]);
 
-        Categoria::create($datos);
+        DB::transaction(function () use ($datos) {
+            $categoria = Categoria::create($datos);
+            ServicioBitacora::registrar(
+                Auth::id(),
+                'CREAR',
+                'categorias',
+                $categoria->categoria_id,
+                null,
+                $categoria->toArray()
+            );
+        });
 
         return redirect()
             ->route('categorias.index')
