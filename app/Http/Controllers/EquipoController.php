@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
+use App\Services\ServicioBitacora;
 
 class EquipoController extends Controller
 {
@@ -87,7 +88,17 @@ class EquipoController extends Controller
 
         unset($datos['imagen']);
 
-        Equipo::create($datos);
+        DB::transaction(function () use ($datos) {
+            $equipo = Equipo::create($datos);
+            ServicioBitacora::registrar(
+                Auth::id(),
+                'CREAR',
+                'equipos',
+                $equipo->id_equipo,
+                null,
+                $equipo->toArray()
+            );
+        });
 
         return redirect()->route('equipos.index')
             ->with('success', 'Equipo registrado correctamente.');
@@ -167,8 +178,19 @@ class EquipoController extends Controller
                 $datos['ruta_imagen'] = $request->file('imagen')->store('equipos', 'privado');
             }
 
+            // Guardar valores anteriores
+            $valoresAntes = $equipo->toArray();
+            // Actualizar equipo
             $equipo->update($datos);
-
+            // Registrar en bitácora
+            ServicioBitacora::registrar(
+                Auth::id(),
+                'EDITAR',
+                'equipos',
+                $equipo->id_equipo,
+                $valoresAntes,
+                $equipo->toArray()
+            );
             return $imagenAnterior;
         });
 
@@ -196,9 +218,22 @@ class EquipoController extends Controller
                     ->with('error', 'No se puede eliminar el equipo porque tiene un préstamo activo o retrasado.');
             }
 
+            // Guardar valores anteriores
+            $valoresAntes = $equipo->toArray();
+
             $equipo->update([
                 'eliminado_en' => now(),
             ]);
+
+            // Registrar en bitácora
+            ServicioBitacora::registrar(
+                Auth::id(),
+                'ELIMINAR',
+                'equipos',
+                $equipo->id_equipo,
+                $valoresAntes,
+                $equipo->toArray()
+            );
 
             return redirect()->route('equipos.index')
                 ->with('success', 'Equipo eliminado correctamente.');
@@ -211,6 +246,18 @@ class EquipoController extends Controller
             ->get();
 
         $nombreArchivo = 'equipos_' . now()->format('Ymd_His') . '.csv';
+
+        ServicioBitacora::registrar(
+            Auth::id(),
+            'EXPORTAR_CSV',
+            'equipos',
+            null,
+            null,
+            [
+                'cantidad_registros' => $equipos->count(),
+                'archivo' => $nombreArchivo
+            ]
+        );
 
         return response()->streamDownload(function () use ($equipos) {
             $salida = fopen('php://output', 'w');
@@ -232,7 +279,7 @@ class EquipoController extends Controller
                     $equipo->categoria->categoria_nombre ?? 'Sin categoría',
                     $equipo->proveedor->nombre ?? 'Sin proveedor',
                     $equipo->nombre_estado,
-                ], ';');
+                ], ';', '"', '');
             }
 
             fclose($salida);

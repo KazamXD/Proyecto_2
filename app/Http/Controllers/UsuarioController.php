@@ -103,11 +103,24 @@ class UsuarioController extends Controller
                 $usuario->password_hash = Hash::make($datos['password']);
             }
 
-            // Obtener los campos modificados
-            $cambios = $usuario->getDirty();
-
             // Guardar los cambios
             $usuario->save();
+
+            // Registrar creación en bitácora
+            ServicioBitacora::registrar(
+                auth()->id(),
+                'CREAR',
+                'usuarios',
+                $usuario->id,
+                null,
+                [
+                    'nombre' => $usuario->nombre,
+                    'apellido' => $usuario->apellido,
+                    'nom_usuario' => $usuario->nom_usuario,
+                    'email' => $usuario->email,
+                    'rol_id' => $usuario->rol_id
+                ]
+            );
 
             // Aquí registraremos los valores anteriores y nuevos
         });
@@ -176,6 +189,11 @@ class UsuarioController extends Controller
 
         
         DB::transaction(function () use ($usuario, $datos) {
+
+            // Consultar y bloquear el usuario
+            $usuario = Usuario::whereNull('desactivado_en')
+                ->lockForUpdate()
+                ->findOrFail($usuario->id);
 
             // Guardamos los valores antes de modificarlos
             $valoresAntes = [
@@ -267,6 +285,11 @@ class UsuarioController extends Controller
 
         DB::transaction(function () use ($usuario) {
 
+        // Consultar y bloquear el usuario
+        $usuario = Usuario::whereNull('desactivado_en')
+            ->lockForUpdate()
+            ->findOrFail($usuario->id);
+
             $valoresAntes = [
                 'desactivado_en' => null,
                 'activo' => (int) $usuario->activo,
@@ -317,6 +340,18 @@ class UsuarioController extends Controller
             ->get();
 
         $nombreArchivo = 'usuarios_' . now()->format('Ymd_His') . '.csv';
+
+        ServicioBitacora::registrar(
+            auth()->id(),
+            'EXPORTAR_CSV',
+            'usuarios',
+            null,
+            null,
+            [
+                'cantidad_registros' => $usuarios->count(),
+                'archivo' => $nombreArchivo
+            ]
+        );
 
         return response()->streamDownload(function () use ($usuarios) {
             $salida = fopen('php://output', 'w');
