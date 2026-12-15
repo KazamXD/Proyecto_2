@@ -116,7 +116,25 @@ class CategoriaController extends Controller
             ],
         ]);
 
-        $categoria->update($datos);
+        DB::transaction(function () use ($categoria, $datos) {
+            // Consultar y bloquear la categoría
+            $categoria = Categoria::whereNull('eliminado_en')
+                ->lockForUpdate()
+                ->findOrFail($categoria->categoria_id);
+            // Guardar valores anteriores
+            $valoresAntes = $categoria->toArray();
+            // Actualizar categoría
+            $categoria->update($datos);
+            // Registrar en bitácora
+            ServicioBitacora::registrar(
+                Auth::id(),
+                'EDITAR',
+                'categorias',
+                $categoria->categoria_id,
+                $valoresAntes,
+                $categoria->toArray()
+            );
+        });
 
         return redirect()
             ->route('categorias.index')
@@ -126,25 +144,36 @@ class CategoriaController extends Controller
     // Eliminar categoría lógicamente
     public function destroy(int $categoria): RedirectResponse
     {
+        return DB::transaction(function () use ($categoria) {
         $categoria = Categoria::whereNull('eliminado_en')
+            ->lockForUpdate()
             ->findOrFail($categoria);
 
         $tieneEquipos = $categoria->equipos()
             ->whereNull('eliminado_en')
             ->exists();
 
-        if ($tieneEquipos) {
-            return redirect()
-                ->route('categorias.index')
-                ->with('error', 'No se puede eliminar una categoría que tiene equipos activos asociados.');
-        }
+        // Guardar valores anteriores
+        $valoresAntes = $categoria->toArray();
 
+        // Eliminar categoría lógicamente
         $categoria->update([
             'eliminado_en' => now(),
         ]);
 
+        // Registrar en bitácora
+        ServicioBitacora::registrar(
+            Auth::id(),
+            'ELIMINAR',
+            'categorias',
+            $categoria->categoria_id,
+            $valoresAntes,
+            $categoria->toArray()
+        );
+
         return redirect()
             ->route('categorias.index')
             ->with('success', 'Categoría eliminada correctamente.');
+    });
     }
 }

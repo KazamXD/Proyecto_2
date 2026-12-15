@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Services\ServicioBitacora;
 
 class ProveedorController extends Controller
 {
@@ -56,8 +57,17 @@ class ProveedorController extends Controller
             'informacion_general' => 'nullable|string',
         ]);
 
-        Proveedor::create($datos);
-
+        DB::transaction(function () use ($datos) {
+        $proveedor = Proveedor::create($datos);
+        ServicioBitacora::registrar(
+            Auth::id(),
+            'CREAR',
+            'proveedores',
+            $proveedor->id_proveedor,
+            null,
+            $proveedor->toArray()
+        );
+        });
         return redirect()->route('proveedores.index')
             ->with('success', 'Proveedor registrado correctamente.');
     }
@@ -84,8 +94,18 @@ class ProveedorController extends Controller
             'informacion_general' => 'nullable|string',
         ]);
 
+        DB::transaction(function () use ($proveedor, $datos) {
+        $valoresAntes = $proveedor->toArray();
         $proveedor->update($datos);
-
+        ServicioBitacora::registrar(
+            Auth::id(),
+            'EDITAR',
+            'proveedores',
+            $proveedor->id_proveedor,
+            $valoresAntes,
+            $proveedor->toArray()
+        );
+        });
         return redirect()->route('proveedores.index')
             ->with('success', 'Proveedor actualizado correctamente.');
     }
@@ -93,12 +113,25 @@ class ProveedorController extends Controller
     // Eliminar proveedor lógicamente.
     public function destroy(int $id): RedirectResponse
     {
-        $proveedor = Proveedor::whereNull('eliminado_en')->findOrFail($id);
+        DB::transaction(function () use ($id) {
+        $proveedor = Proveedor::whereNull('eliminado_en')
+            ->lockForUpdate()
+            ->findOrFail($id);
+        $valoresAntes = $proveedor->toArray();
 
         $proveedor->update([
             'eliminado_en' => now(),
         ]);
 
+        ServicioBitacora::registrar(
+            Auth::id(),
+            'ELIMINAR',
+            'proveedores',
+            $proveedor->id_proveedor,
+            $valoresAntes,
+            $proveedor->toArray()
+        );
+         });
         return redirect()->route('proveedores.index')
             ->with('success', 'Proveedor eliminado correctamente.');
     }
@@ -106,11 +139,24 @@ class ProveedorController extends Controller
       // Exportar proveedores a CSV.
     public function exportarCsv()
     {
+        
         $proveedores = Proveedor::whereNull('eliminado_en')
             ->orderBy('nombre')
             ->get();
 
         $nombreArchivo = 'proveedores_' . now()->format('Ymd_His') . '.csv';
+
+        ServicioBitacora::registrar(
+            Auth::id(),
+            'EXPORTAR_CSV',
+            'proveedores',
+            null,
+            null,
+            [
+                'cantidad_registros' => $proveedores->count(),
+                'archivo' => $nombreArchivo
+            ]
+        );
 
         return response()->streamDownload(function () use ($proveedores) {
             $salida = fopen('php://output', 'w');
@@ -138,11 +184,27 @@ class ProveedorController extends Controller
                     $proveedor->direccion,
                     $proveedor->informacion_general,
                 ], ';');
-            }
+            
 
+             // Prevenir inyección de fórmulas CSV
+            $fila = array_map(function ($valor) {
+                    $valor = (string) $valor;
+
+                    if (preg_match('/^(?:\s*[=+\-@]|\t|\r|\n)/u', $valor)) {
+                        return "'" . $valor;
+                    }
+
+                    return $valor;
+                }, $fila);
+
+                fputcsv($salida, $fila, ';', '"', '');
+            
+            }
             fclose($salida);
         }, $nombreArchivo, [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+
+
     }
 }

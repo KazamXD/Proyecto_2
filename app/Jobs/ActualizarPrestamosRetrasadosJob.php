@@ -15,7 +15,7 @@ class ActualizarPrestamosRetrasadosJob implements ShouldQueue
     public function handle(): void
     {
         DB::transaction(function () {
-        Prestamos::where('estado', 'prestado')
+        $prestamos = Prestamos::where('estado', 'prestado')
             ->whereNull('fecha_devolucion')
             ->where('fecha_limite', '<', now())
             ->orderBy('id_prestamo')
