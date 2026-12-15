@@ -195,6 +195,26 @@
                     </div>
                 @endif
 
+                @if ($puedeVerBitacora)
+                    <div class="col-md-4">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    Bitácora
+                                </h5>
+                                <p class="card-text">
+                                    Consulta y auditoría de las operaciones
+                                    realizadas en el sistema.
+                                </p>
+                                <a href="{{ route('bitacora.index') }}"
+                                class="btn btn-info">
+                                    Ver bitácora
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
             </div>
 
             <!-- Permisos del usuario -->

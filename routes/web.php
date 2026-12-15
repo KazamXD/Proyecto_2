@@ -294,9 +294,8 @@ Route::middleware(['auth', 'inactividad'])
             ->name('exportarCsv');
 
         // ----------- Bitácora -----------
-
+});
         Route::get('/bitacora', [BitacoraController::class, 'index'])
             ->middleware(['auth', 'inactividad', 'permiso:reportes.ver'])
             ->name('bitacora.index');
 
-});

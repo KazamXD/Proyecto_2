@@ -89,6 +89,12 @@ class DashboardController extends Controller
             true
         );
 
+        $puedeVerBitacora = in_array(
+            'reportes.ver',
+            $permisos,
+            true
+        );
+
         return view('dashboard', compact(
             'usuario',
             'permisos',
@@ -99,7 +105,8 @@ class DashboardController extends Controller
             'puedeCrearPrestamos',
             'puedeVerPrestamos',
             'puedeCrearSolicitudes',
-            'puedeVerSolicitudes'
+            'puedeVerSolicitudes',
+            'puedeVerBitacora'
         ));
 
     }
