@@ -11,6 +11,7 @@ use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\PrestamoController;
 use App\Http\Controllers\SolicitudController;
 use App\Http\Middleware\VerificarPermiso;
+use App\Http\Controllers\BitacoraController;
 
 
 Route::get('/', function () {
@@ -292,4 +293,10 @@ Route::middleware(['auth', 'inactividad'])
             ->middleware(VerificarPermiso::class . ':reportes.ver')
             ->name('exportarCsv');
 
-    });
+        // ----------- Bitácora -----------
+
+        Route::get('/bitacora', [BitacoraController::class, 'index'])
+            ->middleware(['auth', 'inactividad', 'permiso:reportes.ver'])
+            ->name('bitacora.index');
+
+});
